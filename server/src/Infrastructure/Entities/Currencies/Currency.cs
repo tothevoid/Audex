@@ -1,4 +1,4 @@
-﻿using Audex.Infrastructure.Entities.Accounts;
+using Audex.Infrastructure.Entities.Accounts;
 using Audex.Infrastructure.Entities.Brokers;
 using Audex.Shared.Entities;
 using System.Collections.Generic;
@@ -28,5 +28,7 @@ namespace Audex.Infrastructure.Entities.Currencies
         public ICollection<UserProfile> UserProfiles { get; set; }
 
         public ICollection<Deposit> Deposits { get; set; }
+
+        public ICollection<CurrencyRateHistory> BaseCurrencyRateHistories { get; set; }
     }
 }

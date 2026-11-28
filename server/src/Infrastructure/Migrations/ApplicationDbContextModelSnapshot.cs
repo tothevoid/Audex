@@ -435,6 +435,38 @@ namespace Audex.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Audex.Infrastructure.Entities.Currencies.CurrencyRateHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BaseCurrencyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("FetchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("QuoteCurrencyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuoteCurrencyId");
+
+                    b.HasIndex("BaseCurrencyId", "QuoteCurrencyId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("CurrencyRateHistory");
+                });
+
             modelBuilder.Entity("Audex.Infrastructure.Entities.Debts.Debt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1406,6 +1438,25 @@ namespace Audex.Infrastructure.Migrations
                     b.Navigation("Cryptocurrency");
                 });
 
+            modelBuilder.Entity("Audex.Infrastructure.Entities.Currencies.CurrencyRateHistory", b =>
+                {
+                    b.HasOne("Audex.Infrastructure.Entities.Currencies.Currency", "BaseCurrency")
+                        .WithMany("BaseCurrencyRateHistories")
+                        .HasForeignKey("BaseCurrencyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Audex.Infrastructure.Entities.Currencies.Currency", "QuoteCurrency")
+                        .WithMany()
+                        .HasForeignKey("QuoteCurrencyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BaseCurrency");
+
+                    b.Navigation("QuoteCurrency");
+                });
+
             modelBuilder.Entity("Audex.Infrastructure.Entities.Debts.Debt", b =>
                 {
                     b.HasOne("Audex.Infrastructure.Entities.Currencies.Currency", "Currency")
@@ -1711,6 +1762,8 @@ namespace Audex.Infrastructure.Migrations
             modelBuilder.Entity("Audex.Infrastructure.Entities.Currencies.Currency", b =>
                 {
                     b.Navigation("Accounts");
+
+                    b.Navigation("BaseCurrencyRateHistories");
 
                     b.Navigation("BrokerAccounts");
 

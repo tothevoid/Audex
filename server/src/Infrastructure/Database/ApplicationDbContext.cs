@@ -44,6 +44,7 @@ namespace Audex.Infrastructure.Database
             modelBuilder.ApplyConfiguration(new BrokerAccountSecurityConfiguration());
             modelBuilder.ApplyConfiguration(new BrokerAccountTypeConfiguration());
             modelBuilder.ApplyConfiguration(new CurrencyConfiguration());
+            modelBuilder.ApplyConfiguration(new CurrencyRateHistoryConfiguration());
             modelBuilder.ApplyConfiguration(new DepositConfiguration());
             modelBuilder.ApplyConfiguration(new SecurityConfiguration());
             modelBuilder.ApplyConfiguration(new SecurityPriceHistoryConfiguration());
