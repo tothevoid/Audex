@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Riok.Mapperly.Abstractions;
 using Audex.Application.DTO;
 using Audex.Application.DTO.Accounts;
+using Audex.Application.DTO.Common;
 using Audex.Application.DTO.Banks;
 using Audex.Application.DTO.Brokers;
 using Audex.Application.DTO.Currencies;
@@ -13,6 +14,7 @@ using Audex.Application.DTO.Securities;
 using Audex.Application.DTO.Transactions;
 using Audex.Application.DTO.User;
 using Audex.Infrastructure.Entities.Accounts;
+using Audex.Infrastructure.Entities.Common;
 using Audex.Infrastructure.Entities.Banks;
 using Audex.Infrastructure.Entities.Brokers;
 using Audex.Infrastructure.Entities.Crypto;
@@ -49,6 +51,9 @@ namespace Audex.Application.Mappings
         public partial Currency Map(CurrencyDto dto);
         public partial CurrencyDto Map(Currency entity);
         public partial IEnumerable<CurrencyDto> Map(IEnumerable<Currency> entities);
+
+        public partial AppSettings Map(AppSettingsDto dto);
+        public partial AppSettingsDto Map(AppSettings entity);
 
         public partial AccountType Map(AccountTypeDto dto);
         public partial AccountTypeDto Map(AccountType entity);
