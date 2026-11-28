@@ -2,6 +2,7 @@ import { Box, Flex } from '@chakra-ui/react';
 import { useTranslation } from 'react-i18next';
 import { HeaderNotificationBell } from './HeaderNotificationBell';
 import { HeaderActionsButton } from './HeaderActionsButton';
+import { HeaderAppSettingsButton } from './HeaderAppSettingsButton';
 import { HeaderProfileMenu } from './HeaderProfileMenu';
 import { HeaderMobileNav } from './HeaderMobileNav';
 import { HeaderLogo } from './HeaderLogo';
@@ -35,6 +36,7 @@ const Header = () => {
                     <Flex width="auto" flexShrink={0} justify="flex-end" direction="row" gap={{ base: 1.5, lg: 2 }} align="center" pl={2}>
                         <HeaderNotificationBell />
                         <HeaderActionsButton />
+                        <HeaderAppSettingsButton />
                         <HeaderProfileMenu />
                     </Flex>
                 </Flex>
