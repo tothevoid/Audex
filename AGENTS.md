@@ -68,11 +68,15 @@ Core engineering standards, Git policies, search rules, and verification workflo
 
 ---
 
-## 📚 Documentation Delegation via `audex-docs` Subagent
+## 📚 Documentation Delegation via `audex-docs` Subagent & Spec Kit
 - **Strict Delegation of All Documentation Work**:
   - The main agent MUST NEVER author, edit, or commit documentation files directly in `Audex.Docs`.
   - ALL documentation workflows (feature specifications, architecture decisions, roadmap tracking, lifecycle transitions, and documentation Git operations) MUST be delegated exclusively to the `audex-docs` subagent (`TypeName: "audex-docs"`).
   - Derive capabilities, task lifecycle workflows, and interaction protocols directly from the `audex-docs` subagent definition.
+- **Spec Kit Workflow & Legacy Migration Rule**:
+  - `Audex.Docs` uses **GitHub Spec Kit** (`../Audex.Docs/.specify/memory/constitution.md`, `../Audex.Docs/specs/<NNN>-<slug>/`).
+  - **New tasks** are authored in Spec Kit format (`spec.md`, `plan.md`, `tasks.md`).
+  - **Existing legacy tasks** in `current/`, `next/`, and `future/` (`<task-slug>/README.md`) MUST be converted to Spec Kit format before implementation begins.
 
 ---
 
