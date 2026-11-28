@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Audex.Infrastructure.Configurations.Accounts;
 using Audex.Infrastructure.Configurations.Banks;
 using Audex.Infrastructure.Configurations.Brokers;
+using Audex.Infrastructure.Configurations.Common;
 using Audex.Infrastructure.Configurations.Crypto;
 using Audex.Infrastructure.Configurations.Currencies;
 using Audex.Infrastructure.Configurations.Debts;
@@ -13,6 +14,7 @@ using Audex.Infrastructure.Configurations.Scheduler;
 using Audex.Infrastructure.Configurations.User;
 using Audex.Infrastructure.Data;
 using Audex.Infrastructure.Entities.Accounts;
+using Audex.Infrastructure.Entities.Common;
 using Audex.Infrastructure.Entities.Currencies;
 using Audex.Infrastructure.Entities.Securities;
 using Audex.Infrastructure.Entities.Transactions;
@@ -70,6 +72,7 @@ namespace Audex.Infrastructure.Database
             modelBuilder.ApplyConfiguration(new CurrencyTransactionConfiguration());
 
             modelBuilder.ApplyConfiguration(new BankConfiguration());
+            modelBuilder.ApplyConfiguration(new AppSettingsConfiguration());
             modelBuilder.ApplyConfiguration(new NotificationConfiguration());
             modelBuilder.ApplyConfiguration(new ScheduledCronTickerConfiguration());
             modelBuilder.ApplyConfiguration(new ScheduledTaskAttachmentConfiguration());
@@ -86,6 +89,7 @@ namespace Audex.Infrastructure.Database
             builder.Entity<SecurityType>().HasData(new SecurityTypeGenerator().Generate());
             builder.Entity<TransactionType>().HasData(new TransactionTypeGenerator().Generate());
             builder.Entity<UserProfile>().HasData(new UserProfileGenerator().Generate());
+            builder.Entity<AppSettings>().HasData(new AppSettingsGenerator().Generate());
         }
     }
 }

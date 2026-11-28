@@ -306,6 +306,28 @@ namespace Audex.Infrastructure.Migrations
                     b.ToTable("DividendPayment");
                 });
 
+            modelBuilder.Entity("Audex.Infrastructure.Entities.Common.AppSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CurrencySyncBaseCurrencyId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrencySyncBaseCurrencyId");
+
+                    b.ToTable("AppSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d")
+                        });
+                });
+
             modelBuilder.Entity("Audex.Infrastructure.Entities.Crypto.CryptoAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1406,6 +1428,16 @@ namespace Audex.Infrastructure.Migrations
                     b.Navigation("BrokerAccount");
 
                     b.Navigation("Dividend");
+                });
+
+            modelBuilder.Entity("Audex.Infrastructure.Entities.Common.AppSettings", b =>
+                {
+                    b.HasOne("Audex.Infrastructure.Entities.Currencies.Currency", "CurrencySyncBaseCurrency")
+                        .WithMany()
+                        .HasForeignKey("CurrencySyncBaseCurrencyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CurrencySyncBaseCurrency");
                 });
 
             modelBuilder.Entity("Audex.Infrastructure.Entities.Crypto.CryptoAccount", b =>
