@@ -9,7 +9,9 @@ using Audex.Application.Interfaces.Auth;
 using Audex.Application.Interfaces.Banks;
 using Audex.Application.Interfaces.Brokers;
 using Audex.Application.Interfaces.Crypto;
+using Audex.Application.Interfaces.Common;
 using Audex.Application.Interfaces.Currencies;
+using Audex.Application.Services.Common;
 using Audex.Application.Interfaces.Dashboard;
 using Audex.Application.Interfaces.Debts;
 using Audex.Application.Interfaces.Deposits;
@@ -50,6 +52,7 @@ using Audex.Application.Interfaces.Scheduler;
 using Audex.Application.Services.Scheduler;
 using Audex.Application.Jobs;
 using Audex.Application.Interfaces.Common;
+using Audex.Application.Interfaces.Currencies;
 using Audex.Application.Services.Common;
 using Audex.Application.Interfaces.Brokers.Statements;
 using Audex.Application.Services.Brokers.Statements;
@@ -69,6 +72,10 @@ namespace Audex.Application.Extensions
             services.AddTransient<IDepositService, DepositService>();
             services.AddTransient<ITransactionTypeService, TransactionTypeService>();
             services.AddTransient<ICurrencyService, CurrencyService>();
+            services.AddTransient<IAppSettingsService, AppSettingsService>();
+            services.AddTransient<ICurrencyHistoryService, CurrencyHistoryService>();
+            services.AddTransient<ICurrencyRateResolutionService, CurrencyRateResolutionService>();
+            services.AddTransient<ICurrencyHistoryBackfillService, CurrencyHistoryBackfillService>();
             services.AddTransient<IAccountTypeService, AccountTypeService>();
             services.AddTransient<IBrokerAccountSecurityService, BrokerAccountSecurityService>();
             services.AddTransient<IBrokerAccountService, BrokerAccountService>();
@@ -129,6 +136,7 @@ namespace Audex.Application.Extensions
             services.AddTransient<IMoexIndicesConnector, MoexIndicesConnector>();
             services.AddTransient<IIndicesConnector, MoexIndicesConnector>();
             services.AddTransient<ICurrencyGrabber, CbrCurrencyGrabber>();
+            services.AddTransient<ICurrencyHistoryGrabber, CbrCurrencyHistoryGrabber>();
             services.AddTransient<ICryptoConnector, CoinGeckoConnector>();
 
             services.AddScoped<IFileStorageService, FileStorageService>();

@@ -52,6 +52,9 @@ namespace Audex.Application.Mappings
         public partial CurrencyDto Map(Currency entity);
         public partial IEnumerable<CurrencyDto> Map(IEnumerable<Currency> entities);
 
+        public partial CurrencyRateHistoryDto Map(CurrencyRateHistory entity);
+        public partial IEnumerable<CurrencyRateHistoryDto> Map(IEnumerable<CurrencyRateHistory> entities);
+
         public partial AppSettings Map(AppSettingsDto dto);
         public partial AppSettingsDto Map(AppSettings entity);
 

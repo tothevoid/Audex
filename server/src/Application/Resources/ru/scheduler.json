@@ -6,5 +6,6 @@
   "pull_quotations_success": "Успешно обновлены котировки ценных бумаг с Московской биржи (MOEX)",
   "pull_crypto_prices_success": "Успешно обновлены цены для {0} криптовалют с CoinGecko",
   "sync_security_prices_history_success": "Успешно синхронизирована история цен для {0} ценных бумаг",
-  "sync_currency_rates_success": "Успешно обновлены курсы для {0} валют"
+  "sync_currency_rates_success": "Успешно обновлены курсы для {0} валют",
+  "sync_currency_rates_missing_base_currency": "Ошибка синхронизации курсов: в настройках приложения не выбрана основная валюта для синхронизации."
 }

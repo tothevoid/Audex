@@ -11,5 +11,7 @@
   "backup_failed_title": "DB backup failed",
   "backup_failed_message": "Failed to create database backup: {0}",
   "missing_security_quotes_title": "Missing Security Quotes",
-  "missing_security_quotes_message": "No price quotes found for security {0} for the past year prior to {1}."
+  "missing_security_quotes_message": "No price quotes found for security {0} for the past year prior to {1}.",
+  "currency_rates_synced_title": "Currency rates updated",
+  "currency_rates_synced_message": "Exchange rates were synchronized at {0}."
 }

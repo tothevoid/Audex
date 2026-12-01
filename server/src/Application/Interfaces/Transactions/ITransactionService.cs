@@ -13,5 +13,6 @@ namespace Audex.Application.Interfaces.Transactions
         Task<TransactionDto> AddAsync(TransactionDto transaction);
         Task DeleteAsync(Guid id);
         Task UpdateAsync(TransactionDto transactionToUpdate);
+        Task<DateOnly?> GetEarliestDateAsync();
     }
 }

@@ -463,7 +463,7 @@ namespace Audex.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("BaseCurrencyId")
+                    b.Property<Guid>("CurrencyId")
                         .HasColumnType("uuid");
 
                     b.Property<DateOnly>("Date")
@@ -472,18 +472,13 @@ namespace Audex.Infrastructure.Migrations
                     b.Property<DateTime>("FetchedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("QuoteCurrencyId")
-                        .HasColumnType("uuid");
-
                     b.Property<decimal>("Rate")
                         .HasPrecision(18, 6)
                         .HasColumnType("numeric(18,6)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("QuoteCurrencyId");
-
-                    b.HasIndex("BaseCurrencyId", "QuoteCurrencyId", "Date")
+                    b.HasIndex("CurrencyId", "Date")
                         .IsUnique();
 
                     b.ToTable("CurrencyRateHistory");
@@ -1472,21 +1467,13 @@ namespace Audex.Infrastructure.Migrations
 
             modelBuilder.Entity("Audex.Infrastructure.Entities.Currencies.CurrencyRateHistory", b =>
                 {
-                    b.HasOne("Audex.Infrastructure.Entities.Currencies.Currency", "BaseCurrency")
-                        .WithMany("BaseCurrencyRateHistories")
-                        .HasForeignKey("BaseCurrencyId")
+                    b.HasOne("Audex.Infrastructure.Entities.Currencies.Currency", "Currency")
+                        .WithMany("CurrencyRateHistories")
+                        .HasForeignKey("CurrencyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Audex.Infrastructure.Entities.Currencies.Currency", "QuoteCurrency")
-                        .WithMany()
-                        .HasForeignKey("QuoteCurrencyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("BaseCurrency");
-
-                    b.Navigation("QuoteCurrency");
+                    b.Navigation("Currency");
                 });
 
             modelBuilder.Entity("Audex.Infrastructure.Entities.Debts.Debt", b =>
@@ -1795,9 +1782,9 @@ namespace Audex.Infrastructure.Migrations
                 {
                     b.Navigation("Accounts");
 
-                    b.Navigation("BaseCurrencyRateHistories");
-
                     b.Navigation("BrokerAccounts");
+
+                    b.Navigation("CurrencyRateHistories");
 
                     b.Navigation("Debts");
 

@@ -1,4 +1,5 @@
 {
   "currency_name_empty": "Currency name cannot be empty",
-  "currency_already_exists": "Currency with code '{0}' already exists"
+  "currency_already_exists": "Currency with code '{0}' already exists",
+  "currency_sync_base_not_configured": "Base currency for rate synchronization is not configured in Application Settings."
 }

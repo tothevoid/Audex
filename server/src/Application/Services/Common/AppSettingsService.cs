@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Audex.Application.DTO.Common;
 using Audex.Application.Interfaces.Common;
+using Audex.Application.Interfaces.Currencies;
 using Audex.Application.Mappings;
 using Audex.Infrastructure.Constants;
 using Audex.Infrastructure.Entities.Common;
@@ -16,13 +17,16 @@ namespace Audex.Application.Services.Common
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IRepository<AppSettings> _appSettingsRepository;
+        private readonly ICurrencyHistoryService _currencyHistoryService;
         private readonly ApplicationMapper _mapper;
 
         public AppSettingsService(
             IUnitOfWork unitOfWork,
+            ICurrencyHistoryService currencyHistoryService,
             ApplicationMapper mapper)
         {
             _unitOfWork = unitOfWork;
+            _currencyHistoryService = currencyHistoryService;
             _mapper = mapper;
             _appSettingsRepository = unitOfWork.CreateRepository<AppSettings>();
         }
@@ -47,10 +51,19 @@ namespace Audex.Application.Services.Common
                 ? settingsDto.CurrencySyncBaseCurrencyId
                 : settingsDto.CurrencySyncBaseCurrency?.Id;
 
+            var baseCurrencyChanged = existing.CurrencySyncBaseCurrencyId != targetCurrencyId;
+
             existing.CurrencySyncBaseCurrencyId = targetCurrencyId;
             _appSettingsRepository.Update(existing);
 
+            // TODO: Wrap updating settings and clearing currency rate history in a single database transaction.
             await _unitOfWork.CommitAsync();
+
+            if (baseCurrencyChanged)
+            {
+                await _currencyHistoryService.ClearAllAsync();
+            }
+
             return OperationResultDto<bool>.Success(true);
         }
 

@@ -6,5 +6,6 @@
   "pull_quotations_success": "Successfully updated securities quotations from MOEX",
   "pull_crypto_prices_success": "Successfully updated prices for {0} cryptocurrencies from CoinGecko",
   "sync_security_prices_history_success": "Successfully synchronized historical prices for {0} securities",
-  "sync_currency_rates_success": "Successfully synchronized exchange rates for {0} currencies"
+  "sync_currency_rates_success": "Successfully synchronized exchange rates for {0} currencies",
+  "sync_currency_rates_missing_base_currency": "Currency rate sync failed: base currency for rate synchronization is not configured in Application Settings."
 }

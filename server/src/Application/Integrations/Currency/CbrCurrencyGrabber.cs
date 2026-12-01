@@ -1,5 +1,10 @@
+#nullable enable
+using Audex.Application.Constants;
 using Audex.Application.Integrations.Currency.Models;
+using Audex.Application.Interfaces.Common;
 using Audex.Application.Interfaces.Integrations.Currency;
+using Audex.Application.Interfaces.Localization;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -11,13 +16,18 @@ namespace Audex.Application.Integrations.Currency
 {
     public class CbrCurrencyGrabber : ICurrencyGrabber
     {
-        private const string CbrBaseCurrency = "RUB";
-
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IAppSettingsService _appSettingsService;
+        private readonly ILocalizationService _localizer;
 
-        public CbrCurrencyGrabber(IHttpClientFactory httpClientFactory)
+        public CbrCurrencyGrabber(
+            IHttpClientFactory httpClientFactory,
+            IAppSettingsService appSettingsService,
+            ILocalizationService localizer)
         {
             _httpClientFactory = httpClientFactory;
+            _appSettingsService = appSettingsService;
+            _localizer = localizer;
         }
 
         public async Task<Dictionary<string, decimal>> GetRatesAsync(
@@ -25,6 +35,13 @@ namespace Audex.Application.Integrations.Currency
             HashSet<string> requestedCurrencies,
             CancellationToken cancellationToken = default)
         {
+            var settings = await _appSettingsService.GetAsync();
+            var baseCurrency = settings.CurrencySyncBaseCurrency?.Name;
+            if (string.IsNullOrWhiteSpace(baseCurrency))
+            {
+                throw new InvalidOperationException(_localizer.Get(LocalizationKeys.Currencies.CurrencySyncBaseNotConfigured));
+            }
+
             var httpClient = _httpClientFactory.CreateClient();
             var response = await httpClient.GetAsync("https://www.cbr-xml-daily.ru/latest.js", cancellationToken);
             response.EnsureSuccessStatusCode();
@@ -35,7 +52,7 @@ namespace Audex.Application.Integrations.Currency
                 return new Dictionary<string, decimal>();
             }
 
-            if (mainCurrency == CbrBaseCurrency)
+            if (mainCurrency == baseCurrency)
             {
                 return currenciesInfo
                     .Rates.Where(rateEntry => requestedCurrencies.Contains(rateEntry.Key))
@@ -55,7 +72,7 @@ namespace Audex.Application.Integrations.Currency
                 .ToDictionary(rateEntry => rateEntry.Key, rateEntry => 
                     rateEntry.Value / mainCurrencyRate.Value);
 
-            rates[CbrBaseCurrency] = mainCurrencyRate.Value;
+            rates[baseCurrency] = mainCurrencyRate.Value;
             return rates;
         }
     }

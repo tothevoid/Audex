@@ -206,6 +206,11 @@ namespace Audex.Infrastructure.Database
             _entities.Remove(entity);
         }
 
+        public async Task DeleteAllAsync()
+        {
+            await _entities.ExecuteDeleteAsync();
+        }
+
         public async Task<TEntity> GetMinAsync(Expression<Func<TEntity, object>> sortField, Expression<Func<TEntity, bool>> filter = null)
         {
             IQueryable<TEntity> query = _entities.AsNoTracking();

@@ -29,6 +29,6 @@ namespace Audex.Infrastructure.Entities.Currencies
 
         public ICollection<Deposit> Deposits { get; set; }
 
-        public ICollection<CurrencyRateHistory> BaseCurrencyRateHistories { get; set; }
+        public ICollection<CurrencyRateHistory> CurrencyRateHistories { get; set; }
     }
 }

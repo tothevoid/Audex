@@ -17,6 +17,8 @@ namespace Audex.Application.Constants
             public const string BackupFailedMessage = "notifications.backup_failed_message";
             public const string MissingSecurityQuotesTitle = "notifications.missing_security_quotes_title";
             public const string MissingSecurityQuotesMessage = "notifications.missing_security_quotes_message";
+            public const string CurrencyRatesSyncedTitle = "notifications.currency_rates_synced_title";
+            public const string CurrencyRatesSyncedMessage = "notifications.currency_rates_synced_message";
         }
 
         public static class Scheduler
@@ -29,6 +31,7 @@ namespace Audex.Application.Constants
             public const string PullCryptoPricesSuccess = "scheduler.pull_crypto_prices_success";
             public const string SyncSecurityPricesHistorySuccess = "scheduler.sync_security_prices_history_success";
             public const string SyncCurrencyRatesSuccess = "scheduler.sync_currency_rates_success";
+            public const string SyncCurrencyRatesMissingBaseCurrency = "scheduler.sync_currency_rates_missing_base_currency";
         }
 
         public static class Reports
@@ -155,6 +158,7 @@ namespace Audex.Application.Constants
         {
             public const string CurrencyNameEmpty = "currencies.currency_name_empty";
             public const string CurrencyAlreadyExists = "currencies.currency_already_exists";
+            public const string CurrencySyncBaseNotConfigured = "currencies.currency_sync_base_not_configured";
         }
 
         public static class Statements

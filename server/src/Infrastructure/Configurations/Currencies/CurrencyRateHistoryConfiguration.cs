@@ -11,18 +11,13 @@ namespace Audex.Infrastructure.Configurations.Currencies
             builder.Property(history => history.Rate)
                 .HasPrecision(18, 6);
 
-            builder.HasIndex(history => new { history.BaseCurrencyId, history.QuoteCurrencyId, history.Date })
+            builder.HasIndex(history => new { history.CurrencyId, history.Date })
                 .IsUnique();
 
-            builder.HasOne(history => history.BaseCurrency)
-                .WithMany(currency => currency.BaseCurrencyRateHistories)
-                .HasForeignKey(history => history.BaseCurrencyId)
+            builder.HasOne(history => history.Currency)
+                .WithMany(currency => currency.CurrencyRateHistories)
+                .HasForeignKey(history => history.CurrencyId)
                 .OnDelete(DeleteBehavior.Cascade);
-
-            builder.HasOne(history => history.QuoteCurrency)
-                .WithMany()
-                .HasForeignKey(history => history.QuoteCurrencyId)
-                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

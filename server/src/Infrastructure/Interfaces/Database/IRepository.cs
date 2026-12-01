@@ -40,6 +40,8 @@ namespace Audex.Infrastructure.Interfaces.Database
 
         Task DeleteAsync(Guid id);
 
+        Task DeleteAllAsync();
+
         Task<TEntity> GetMinAsync(Expression<Func<TEntity, object>> sortField, Expression<Func<TEntity, bool>> filter = null);
 
         Task<TEntity> GetMaxAsync(Expression<Func<TEntity, object>> sortField, Expression<Func<TEntity, bool>> filter = null);
