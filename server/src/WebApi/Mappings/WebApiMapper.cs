@@ -64,6 +64,13 @@ namespace Audex.WebApi.Mappings
         public partial CurrencyModel Map(CurrencyDto dto);
         public partial IEnumerable<CurrencyModel> Map(IEnumerable<CurrencyDto> dtos);
 
+        public partial AppSettingsDto Map(AppSettingsModel model);
+        public partial AppSettingsModel Map(AppSettingsDto dto);
+
+        public partial ChartPointModel Map(DateValueDto dto);
+        public partial IEnumerable<ChartPointModel> Map(IEnumerable<DateValueDto> dtos);
+        public partial ResolvedCurrencyRateModel Map(ResolvedCurrencyRateDto dto);
+
         public partial AccountTypeDto Map(AccountTypeModel model);
         public partial AccountTypeModel Map(AccountTypeDto dto);
         public partial IEnumerable<AccountTypeModel> Map(IEnumerable<AccountTypeDto> dtos);
