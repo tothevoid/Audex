@@ -4,10 +4,11 @@ import {
     Portal,
     useFilter,
 } from "@chakra-ui/react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 const DEFAULT_MAX_VISIBLE_ROWS = 7;
+const MIN_VISIBLE_ROWS = 4;
 const OPTION_ROW_HEIGHT = 36;
 const MENU_VERTICAL_PADDING = 8;
 const VIEWPORT_OVERFLOW_PADDING = 8;
@@ -55,6 +56,8 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
     const { contains } = useFilter({ sensitivity: "base" });
     const [isOpen, setIsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
+    const [autoFlip, setAutoFlip] = useState(true);
+    const controlRef = useRef<HTMLDivElement | null>(null);
 
     const selectedItem = useMemo(() => {
         if (selectedValue === null || selectedValue === undefined || selectedValue === "") {
@@ -93,6 +96,13 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
     }, [visibleOptions, isSearchable, searchQuery, contains]);
 
     const setMenuOpen = (nextOpen: boolean) => {
+        if (nextOpen && menuPlacement === "auto" && controlRef.current) {
+            const controlRect = controlRef.current.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - controlRect.bottom - VIEWPORT_OVERFLOW_PADDING;
+            const minMenuHeight = MIN_VISIBLE_ROWS * OPTION_ROW_HEIGHT + MENU_VERTICAL_PADDING;
+            setAutoFlip(spaceBelow < minMenuHeight);
+        }
+
         setIsOpen(nextOpen);
         if (!nextOpen) {
             setSearchQuery("");
@@ -126,10 +136,10 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
         () => ({
             sameWidth: true,
             placement: (menuPlacement === "top" ? "top-start" : "bottom-start") as "top-start" | "bottom-start",
-            flip: menuPlacement === "auto",
+            flip: menuPlacement === "auto" ? autoFlip : false,
             overflowPadding: VIEWPORT_OVERFLOW_PADDING,
         }),
-        [menuPlacement]
+        [menuPlacement, autoFlip]
     );
 
     return (
@@ -164,7 +174,7 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
                 }
             }}
         >
-            <Combobox.Control>
+            <Combobox.Control ref={controlRef}>
                 <Combobox.Input
                     placeholder={placeholder ?? ""}
                     readOnly={!isSearchable}
