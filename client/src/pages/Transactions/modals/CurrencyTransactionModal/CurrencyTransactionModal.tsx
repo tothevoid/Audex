@@ -1,4 +1,4 @@
-import React, { RefObject, useState } from 'react';
+import React, { RefObject, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import BaseFormModal from '@/shared/modals/BaseFormModal/BaseFormModal';
 import { BaseModalRef } from '@/shared/utilities/modalUtilities';
@@ -29,7 +29,7 @@ const CurrencyTransactionModal: React.FC<ModalProps> = ({
 
     const [state, setState] = useState<State>({});
 
-    const setSubmitHandler: SetSubmitHandler = <T extends FieldValues>(submit: UseFormHandleSubmit<T>, handler: (data: T) => Promise<void>) => {
+    const setSubmitHandler: SetSubmitHandler = useCallback(<T extends FieldValues>(submit: UseFormHandleSubmit<T>, handler: (data: T) => Promise<void>) => {
         const wrappedHandler = async (data: T) => {
             await handler(data);
             modalRef?.current?.closeModal();
@@ -38,7 +38,7 @@ const CurrencyTransactionModal: React.FC<ModalProps> = ({
         setState((currentState) => {
             return { ...currentState, formHandler: submit(wrappedHandler) };
         });
-    };
+    }, [modalRef]);
     
     const onSubmit = (event: React.FormEvent) => {
         if (!state.formHandler) {

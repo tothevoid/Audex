@@ -1,4 +1,4 @@
-import React, { RefObject, useState } from 'react';
+import React, { RefObject, useCallback, useState } from 'react';
 import { Tabs } from '@chakra-ui/react';
 import { useTranslation } from 'react-i18next';
 import BaseFormModal from '@/shared/modals/BaseFormModal/BaseFormModal';
@@ -32,7 +32,7 @@ const NewTransactionModal: React.FC<ModalProps> = ({
 
     const [state, setState] = useState<State>({});
 
-    const setSubmitHandler: SetSubmitHandler = <T extends FieldValues>(submit: UseFormHandleSubmit<T>, handler: (data: T) => Promise<void>) => {
+    const setSubmitHandler: SetSubmitHandler = useCallback(<T extends FieldValues>(submit: UseFormHandleSubmit<T>, handler: (data: T) => Promise<void>) => {
         const wrappedHandler = async (data: T) => {
             await handler(data);
             modalRef?.current?.closeModal();
@@ -41,7 +41,7 @@ const NewTransactionModal: React.FC<ModalProps> = ({
         setState((currentState) => {
             return { ...currentState, activeFormHandler: submit(wrappedHandler) };
         });
-    };
+    }, [modalRef]);
 
     const onSubmit = async (event: React.FormEvent) => {
         if (!state.activeFormHandler) {
