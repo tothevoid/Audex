@@ -42,7 +42,7 @@ namespace Audex.WebApi.Mappings
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.None)]
     public partial class WebApiMapper
     {
-        public partial TransactionDto Map(TransactionModel model);
+        public partial TransactionRequestDto Map(TransactionRequestModel model);
         public partial TransactionModel Map(TransactionDto dto);
         public partial IEnumerable<TransactionModel> Map(IEnumerable<TransactionDto> dtos);
         public partial TransactionFilterDto Map(GetTransactionsQuery query);

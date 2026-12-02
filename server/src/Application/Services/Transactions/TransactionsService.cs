@@ -1,4 +1,5 @@
 using Audex.Application.DTO.Transactions;
+using Audex.Application.Interfaces.Currencies;
 using Audex.Application.Interfaces.Transactions;
 using Audex.Application.Mappings;
 using Audex.Infrastructure.Entities.Transactions;
@@ -9,7 +10,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Audex.Infrastructure.Entities.Accounts;
-using Audex.Infrastructure.Entities.Securities;
 
 namespace Audex.Application.Services.Transactions
 {
@@ -19,10 +19,16 @@ namespace Audex.Application.Services.Transactions
         private readonly IRepository<Transaction> _transactionsRepo;
         private readonly IRepository<Account> _accountRepo;
         private readonly ApplicationMapper _mapper;
-        public TransactionsService(IUnitOfWork uow, ApplicationMapper mapper)
+        private readonly ICurrencyRateResolutionService _currencyRateResolutionService;
+
+        public TransactionsService(
+            IUnitOfWork uow,
+            ApplicationMapper mapper,
+            ICurrencyRateResolutionService currencyRateResolutionService)
         {
             _db = uow;
             _mapper = mapper;
+            _currencyRateResolutionService = currencyRateResolutionService;
             _transactionsRepo = uow.CreateRepository<Transaction>();
             _accountRepo = uow.CreateRepository<Account>();
         }
@@ -33,23 +39,55 @@ namespace Audex.Application.Services.Transactions
             return _mapper.Map(transaction);
         }
 
+        public async Task<DateOnly?> GetEarliestDateAsync()
+        {
+            var earliest = await _transactionsRepo.GetMinAsync(transaction => transaction.Date);
+            return earliest?.Date;
+        }
+
         public async Task<IEnumerable<TransactionDto>> GetAllAsync(TransactionFilterDto filter)
         {
             var (startDate, endDate) = GetDateRange(filter.Month, filter.Year);
 
-            var transactions = await _transactionsRepo.GetAllAsync(transaction => 
-                transaction.Date >= startDate && transaction.Date <= endDate && (filter.ShowSystem || !transaction.IsSystem),
-                GetFullHierarchyColumns);
-            return _mapper.Map(transactions.OrderByDescending(transaction => transaction.Date));
+            var transactions = (await _transactionsRepo.GetAllAsync(
+                transaction => transaction.Date >= startDate
+                    && transaction.Date <= endDate
+                    && (filter.ShowSystem || !transaction.IsSystem),
+                GetFullHierarchyColumns))
+                .OrderByDescending(transaction => transaction.Date)
+                .ToList();
+
+            var ratesByKey = await ResolveRatesForTransactionsAsync(transactions);
+
+            var transactionDtos = _mapper.Map(transactions).ToList();
+            foreach (var transactionDto in transactionDtos)
+            {
+                var currencyId = transactionDto.Account?.CurrencyId ?? Guid.Empty;
+                var rate = ResolveTransactionRate(currencyId, transactionDto.Date, ratesByKey);
+
+                transactionDto.ConvertedAmount = rate.HasValue
+                    ? Math.Round(transactionDto.Amount * rate.Value, 2, MidpointRounding.AwayFromZero)
+                    : null;
+                transactionDto.ConvertedCashback = rate.HasValue
+                    ? Math.Round(transactionDto.Cashback * rate.Value, 2, MidpointRounding.AwayFromZero)
+                    : null;
+            }
+
+            return transactionDtos;
         }
 
         public async Task<TransactionSummaryDto> GetSummaryAsync(TransactionFilterDto filter)
         {
             var (startDate, endDate) = GetDateRange(filter.Month, filter.Year);
 
-            var transactions = await _transactionsRepo.GetAllAsync(transaction =>
-                transaction.Date >= startDate && transaction.Date <= endDate && (filter.ShowSystem || !transaction.IsSystem),
-                GetFullHierarchyColumns);
+            var transactions = (await _transactionsRepo.GetAllAsync(
+                transaction => transaction.Date >= startDate
+                    && transaction.Date <= endDate
+                    && (filter.ShowSystem || !transaction.IsSystem),
+                GetFullHierarchyColumns))
+                .ToList();
+
+            var ratesByKey = await ResolveRatesForTransactionsAsync(transactions);
 
             decimal totalIncome = 0;
             decimal totalExpenses = 0;
@@ -57,9 +95,15 @@ namespace Audex.Application.Services.Transactions
 
             foreach (var transaction in transactions)
             {
-                var currencyRate = transaction.Account?.Currency?.Rate ?? 1m;
-                var convertedAmount = transaction.Amount * currencyRate;
-                var convertedCashback = transaction.Cashback * currencyRate;
+                var currencyId = transaction.Account?.CurrencyId ?? Guid.Empty;
+                var currencyRate = ResolveTransactionRate(currencyId, transaction.Date, ratesByKey);
+                if (!currencyRate.HasValue)
+                {
+                    continue;
+                }
+
+                var convertedAmount = transaction.Amount * currencyRate.Value;
+                var convertedCashback = transaction.Cashback * currencyRate.Value;
 
                 if (transaction.Amount > 0)
                 {
@@ -90,11 +134,46 @@ namespace Audex.Application.Services.Transactions
             };
         }
 
-        public async Task<TransactionDto> AddAsync(TransactionDto transactionDto)
+        private async Task<IReadOnlyDictionary<(Guid CurrencyId, DateOnly Date), decimal>> ResolveRatesForTransactionsAsync(
+            IReadOnlyCollection<Transaction> transactions)
         {
-            var transaction = _mapper.Map(transactionDto);
+            var currencyIds = transactions
+                .Where(transaction => transaction.Account?.CurrencyId != null && transaction.Account.CurrencyId != Guid.Empty)
+                .Select(transaction => transaction.Account.CurrencyId)
+                .Distinct()
+                .ToList();
+
+            var dates = transactions
+                .Select(transaction => transaction.Date)
+                .Distinct()
+                .ToList();
+
+            if (currencyIds.Count == 0 || dates.Count == 0)
+            {
+                return new Dictionary<(Guid CurrencyId, DateOnly Date), decimal>();
+            }
+
+            return await _currencyRateResolutionService.GetCurrenciesHistoriesAsync(currencyIds, dates);
+        }
+
+        private static decimal? ResolveTransactionRate(
+            Guid currencyId,
+            DateOnly date,
+            IReadOnlyDictionary<(Guid CurrencyId, DateOnly Date), decimal> ratesByKey)
+        {
+            if (currencyId != Guid.Empty && ratesByKey.TryGetValue((currencyId, date), out var historicalRate))
+            {
+                return historicalRate;
+            }
+
+            return null;
+        }
+
+        public async Task<TransactionDto> AddAsync(TransactionRequestDto transactionRequestDto)
+        {
+            var transaction = _mapper.Map(transactionRequestDto);
             transaction.Id = Guid.NewGuid();
-            var sourceId = transactionDto.AccountId != Guid.Empty ? transactionDto.AccountId : (transactionDto?.Account?.Id ?? default);
+            var sourceId = transactionRequestDto.AccountId;
             if (sourceId != default)
             {
                 transaction.AccountId = sourceId;
@@ -111,10 +190,10 @@ namespace Audex.Application.Services.Transactions
             return _mapper.Map(newTransaction);
         }
 
-        public async Task UpdateAsync(TransactionDto transactionToUpdate)
+        public async Task UpdateAsync(TransactionRequestDto transactionToUpdate)
         {
             var transaction = _mapper.Map(transactionToUpdate);
-            var sourceId = transactionToUpdate.AccountId != Guid.Empty ? transactionToUpdate.AccountId : (transactionToUpdate?.Account?.Id ?? default);
+            var sourceId = transactionToUpdate.AccountId;
             if (sourceId != default)
             {
                 transaction.AccountId = sourceId;
@@ -128,11 +207,11 @@ namespace Audex.Application.Services.Transactions
             await _db.CommitAsync();
         }
 
-        private async Task RecalculateAccount(TransactionDto currentTransaction, TransactionDto updatedTransaction)
+        private async Task RecalculateAccount(TransactionDto currentTransaction, TransactionRequestDto updatedTransaction)
         {
             var accountsToUpdate = new List<(Guid accountId, decimal delta)>();
             var lastTransactionId = currentTransaction.AccountId != Guid.Empty ? currentTransaction.AccountId : (currentTransaction?.Account?.Id ?? default);
-            var updateAccountModelId = updatedTransaction.AccountId != Guid.Empty ? updatedTransaction.AccountId : (updatedTransaction?.Account?.Id ?? default);
+            var updateAccountModelId = updatedTransaction.AccountId;
 
             //account deleted from transaction
             if (lastTransactionId != default && updateAccountModelId == default)

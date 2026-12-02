@@ -93,8 +93,8 @@ namespace Audex.Application.Services.Currencies
 
         public async Task<IReadOnlyDictionary<(Guid CurrencyId, DateOnly Date), decimal>> GetCurrenciesHistoriesAsync(
             IEnumerable<Guid> currencyIds,
-            Guid relativeToCurrencyId,
             IEnumerable<DateOnly> dates,
+            Guid? relativeToCurrencyId = null,
             CancellationToken cancellationToken = default)
         {
             var distinctCurrencyIds = currencyIds.Where(id => id != Guid.Empty).Distinct().ToList();
@@ -105,9 +105,10 @@ namespace Audex.Application.Services.Currencies
                 return new Dictionary<(Guid CurrencyId, DateOnly Date), decimal>();
             }
 
+            var effectiveRelativeCurrencyId = await ResolveRelativeCurrencyIdAsync(relativeToCurrencyId);
             var historicalRates = await LoadResolvedRatesAsync(
                 distinctCurrencyIds,
-                relativeToCurrencyId,
+                effectiveRelativeCurrencyId,
                 distinctDates.Min(),
                 distinctDates.Max(),
                 cancellationToken);
@@ -118,7 +119,7 @@ namespace Audex.Application.Services.Currencies
             {
                 foreach (var date in distinctDates)
                 {
-                    if (currencyId == relativeToCurrencyId)
+                    if (currencyId == effectiveRelativeCurrencyId)
                     {
                         result[(currencyId, date)] = 1m;
                         continue;
@@ -133,7 +134,7 @@ namespace Audex.Application.Services.Currencies
                     _logger.LogWarning(
                         "Missing historical exchange rate for currency {CurrencyId} relative to {RelativeToCurrencyId} on {Date}.",
                         currencyId,
-                        relativeToCurrencyId,
+                        effectiveRelativeCurrencyId,
                         date);
                 }
             }

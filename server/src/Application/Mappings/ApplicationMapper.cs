@@ -32,7 +32,7 @@ namespace Audex.Application.Mappings
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.None)]
     public partial class ApplicationMapper
     {
-        public partial Transaction Map(TransactionDto dto);
+        public partial Transaction Map(TransactionRequestDto dto);
         public partial TransactionDto Map(Transaction entity);
         public partial IEnumerable<TransactionDto> Map(IEnumerable<Transaction> entities);
 

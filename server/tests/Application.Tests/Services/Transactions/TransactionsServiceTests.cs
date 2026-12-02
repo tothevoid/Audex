@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Audex.Application.DTO.Accounts;
+using Audex.Application.DTO.Common;
 using Audex.Application.DTO.Transactions;
 using Audex.Application.Interfaces.Accounts;
+using Audex.Application.Interfaces.Currencies;
 using Audex.Application.Interfaces.Transactions;
 using Audex.Infrastructure.Constants;
 
@@ -18,7 +20,7 @@ namespace Audex.Application.Tests.Services.Transactions
         {
             var (accountId, typeId) = await SetupDependencies();
 
-            var txDto = new TransactionDto
+            var transactionRequestDto = new TransactionRequestDto
             {
                 Amount = 150m,
                 Date = DateOnly.FromDateTime(DateTime.UtcNow),
@@ -30,7 +32,7 @@ namespace Audex.Application.Tests.Services.Transactions
             var created = await ExecuteScopeAsync(async sp =>
             {
                 var service = sp.GetRequiredService<ITransactionsService>();
-                return await service.AddAsync(txDto);
+                return await service.AddAsync(transactionRequestDto);
             });
 
             Assert.NotNull(created);
@@ -67,7 +69,7 @@ namespace Audex.Application.Tests.Services.Transactions
             await ExecuteScopeAsync(async sp =>
             {
                 var service = sp.GetRequiredService<ITransactionsService>();
-                await service.AddAsync(new TransactionDto
+                await service.AddAsync(new TransactionRequestDto
                 {
                     Amount = 50m,
                     Date = DateOnly.FromDateTime(now),
@@ -114,7 +116,7 @@ namespace Audex.Application.Tests.Services.Transactions
             var created = await ExecuteScopeAsync(async sp =>
             {
                 var service = sp.GetRequiredService<ITransactionsService>();
-                return await service.AddAsync(new TransactionDto
+                return await service.AddAsync(new TransactionRequestDto
                 {
                     Amount = 200m,
                     Date = DateOnly.FromDateTime(DateTime.UtcNow),
@@ -124,16 +126,22 @@ namespace Audex.Application.Tests.Services.Transactions
                 });
             });
 
-            // Update transaction amount from 200 to 500
-            created.Amount = 500m;
-            created.Name = "Updated Tx Amount";
-            created.Account = null;
-            created.TransactionType = null;
+            var updateRequest = new TransactionRequestDto
+            {
+                Id = created.Id,
+                Amount = 500m,
+                Name = "Updated Tx Amount",
+                Date = created.Date,
+                AccountId = created.AccountId,
+                TransactionTypeId = created.TransactionTypeId,
+                Cashback = created.Cashback,
+                IsSystem = created.IsSystem
+            };
 
             await ExecuteScopeAsync(async sp =>
             {
                 var service = sp.GetRequiredService<ITransactionsService>();
-                await service.UpdateAsync(created);
+                await service.UpdateAsync(updateRequest);
             });
 
             var accountBalance = await ExecuteScopeAsync(async sp =>
@@ -155,7 +163,7 @@ namespace Audex.Application.Tests.Services.Transactions
             var created = await ExecuteScopeAsync(async sp =>
             {
                 var service = sp.GetRequiredService<ITransactionsService>();
-                return await service.AddAsync(new TransactionDto
+                return await service.AddAsync(new TransactionRequestDto
                 {
                     Amount = 300m,
                     Date = DateOnly.FromDateTime(DateTime.UtcNow),
@@ -180,6 +188,64 @@ namespace Audex.Application.Tests.Services.Transactions
 
             // 1000 initial + 300 - 300 = 1000
             Assert.Equal(1000m, accountBalance);
+        }
+
+        [Fact]
+        public async Task TestGetAllAndSummary_UsesHistoricalCurrencyRates()
+        {
+            var (accountId, typeId) = await SetupDependencies();
+            var transactionDate = new DateOnly(2024, 5, 11);
+
+            await ExecuteScopeAsync(async serviceProvider =>
+            {
+                var historyService = serviceProvider.GetRequiredService<ICurrencyHistoryService>();
+                await historyService.UpsertRatesAsync(
+                    CurrencyConstants.USD,
+                    [
+                        new DateValueDto { Date = new DateOnly(2024, 5, 10), Value = 92m },
+                        new DateValueDto { Date = new DateOnly(2024, 5, 13), Value = 92m }
+                    ]);
+
+                var service = serviceProvider.GetRequiredService<ITransactionsService>();
+                await service.AddAsync(new TransactionRequestDto
+                {
+                    Amount = -10m,
+                    Cashback = 1m,
+                    Date = transactionDate,
+                    Name = "Historical FX Tx",
+                    AccountId = accountId,
+                    TransactionTypeId = typeId
+                });
+            });
+
+            var transactions = await ExecuteScopeAsync(async serviceProvider =>
+            {
+                var service = serviceProvider.GetRequiredService<ITransactionsService>();
+                return await service.GetAllAsync(new TransactionFilterDto
+                {
+                    Month = 5,
+                    Year = 2024,
+                    ShowSystem = false
+                });
+            });
+
+            var historicalTransaction = Assert.Single(transactions, transaction => transaction.Name == "Historical FX Tx");
+            Assert.Equal(-920m, historicalTransaction.ConvertedAmount);
+            Assert.Equal(92m, historicalTransaction.ConvertedCashback);
+
+            var summary = await ExecuteScopeAsync(async serviceProvider =>
+            {
+                var service = serviceProvider.GetRequiredService<ITransactionsService>();
+                return await service.GetSummaryAsync(new TransactionFilterDto
+                {
+                    Month = 5,
+                    Year = 2024,
+                    ShowSystem = false
+                });
+            });
+
+            Assert.Equal(920m, summary.TotalExpenses);
+            Assert.Equal(92m, summary.TotalCashback);
         }
 
         private async Task<(Guid accountId, Guid typeId)> SetupDependencies()

@@ -90,8 +90,8 @@ namespace Audex.Application.Tests.Services.Currencies
                 // Triangulate EUR relative to USD via RUB: 99 / 90 = 1.1
                 var ratesMap = await resolutionService.GetCurrenciesHistoriesAsync(
                     [CurrencyConstants.EUR, CurrencyConstants.USD],
-                    CurrencyConstants.USD,
-                    [new DateOnly(2024, 11, 3)]);
+                    [new DateOnly(2024, 11, 3)],
+                    CurrencyConstants.USD);
 
                 Assert.Equal(1.1m, ratesMap[(CurrencyConstants.EUR, new DateOnly(2024, 11, 3))]);
                 Assert.Equal(1m, ratesMap[(CurrencyConstants.USD, new DateOnly(2024, 11, 3))]);

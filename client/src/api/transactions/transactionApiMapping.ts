@@ -24,6 +24,8 @@ export const prepareTransaction = (transaction: TransactionEntityResponse): Tran
         isSystem: transaction.isSystem,
         cashback: transaction.cashback,
         amount: transaction.amount,
+        convertedAmount: transaction.convertedAmount,
+        convertedCashback: transaction.convertedCashback,
         transactionType: transaction.transactionType,
         account: prepareAccount(transaction.account)
     };

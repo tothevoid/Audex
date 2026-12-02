@@ -25,8 +25,8 @@ namespace Audex.Application.Interfaces.Currencies
 
         Task<IReadOnlyDictionary<(Guid CurrencyId, DateOnly Date), decimal>> GetCurrenciesHistoriesAsync(
             IEnumerable<Guid> currencyIds,
-            Guid relativeToCurrencyId,
             IEnumerable<DateOnly> dates,
+            Guid? relativeToCurrencyId = null,
             CancellationToken cancellationToken = default);
     }
 }

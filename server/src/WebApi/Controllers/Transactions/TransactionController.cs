@@ -41,7 +41,7 @@ namespace Audex.WebApi.Controllers.Transactions
         }
 
         [HttpPut]
-        public async Task<TransactionModel> Add(TransactionModel transaction)
+        public async Task<TransactionModel> Add(TransactionRequestModel transaction)
         {
             var transactionDto = _mapper.Map(transaction);
             var addedTransaction = await _transactionService.AddAsync(transactionDto);
@@ -49,7 +49,7 @@ namespace Audex.WebApi.Controllers.Transactions
         }
 
         [HttpPatch]
-        public async Task Update(TransactionModel updatedTransaction)
+        public async Task Update(TransactionRequestModel updatedTransaction)
         {
             var transactionDto = _mapper.Map(updatedTransaction);
             await _transactionService.UpdateAsync(transactionDto);
