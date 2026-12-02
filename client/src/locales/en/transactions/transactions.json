@@ -67,5 +67,8 @@
     "transactions_toast_updated_title": "Transaction updated",
     "transactions_toast_updated_desc": "Transaction \"{{name}}\" updated successfully",
     "transactions_toast_deleted_title": "Transaction deleted",
-    "transactions_toast_deleted_desc": "Transaction \"{{name}}\" deleted"
+    "transactions_toast_deleted_desc": "Transaction \"{{name}}\" deleted",
+    "transaction_historical_rate_on_date": "Rate on {{date}}: {{rate}}",
+    "transaction_historical_rate_current": "Current rate: {{rate}}",
+    "transaction_historical_rate_unavailable": "Failed to retrieve historical exchange rate for this date"
 }

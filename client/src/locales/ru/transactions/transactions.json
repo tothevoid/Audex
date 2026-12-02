@@ -67,5 +67,8 @@
     "transactions_toast_updated_title": "Транзакция обновлена",
     "transactions_toast_updated_desc": "Транзакция «{{name}}» успешно обновлена",
     "transactions_toast_deleted_title": "Транзакция удалена",
-    "transactions_toast_deleted_desc": "Транзакция «{{name}}» удалена"
+    "transactions_toast_deleted_desc": "Транзакция «{{name}}» удалена",
+    "transaction_historical_rate_on_date": "курс на {{date}}: {{rate}}",
+    "transaction_historical_rate_current": "текущий курс: {{rate}}",
+    "transaction_historical_rate_unavailable": "Не удалось получить курс валюты за эту дату"
 }

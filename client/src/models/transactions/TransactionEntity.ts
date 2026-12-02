@@ -17,8 +17,8 @@ export interface TransactionEntityRequest extends CommonTransactionEntity {
 }
 
 export interface TransactionEntity extends CommonTransactionEntity {
-    convertedAmount: Nullable<number>;
-    convertedCashback: Nullable<number>;
+    convertedAmount?: Nullable<number>;
+    convertedCashback?: Nullable<number>;
     date: Date;
     account: AccountEntity;
     transactionType: TransactionTypeEntity;

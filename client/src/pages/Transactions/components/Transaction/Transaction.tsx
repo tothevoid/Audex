@@ -23,7 +23,7 @@ const Transaction: React.FC<Props> = ({
     onDeleteClicked,
     onDuplicateClicked,
 }) => {
-    const { amount, cashback, transactionType, name, account } = transaction;
+    const { amount, cashback, convertedAmount, transactionType, name, account } = transaction;
     const { user } = useUserProfile();
     const { t } = useTranslation();
     const isIncome = amount > 0;
@@ -31,9 +31,6 @@ const Transaction: React.FC<Props> = ({
 
     const userCurrencyName = user.currency.name;
     const isDifferentCurrency = account.currency.name !== userCurrencyName;
-    const convertedAmount = isDifferentCurrency
-        ? amount * account.currency.rate
-        : null;
 
     const hasCashback = cashback > 0;
     const displayName = name || transactionType.name;
@@ -112,9 +109,15 @@ const Transaction: React.FC<Props> = ({
                                 {formatMoneyByCurrencyCulture(amount, account.currency.name)}
                             </Text>
 
-                            {convertedAmount !== null && (
-                                <Text fontSize="2xs" color="text_secondary">
-                                    (≈ {formatMoneyByCurrencyCulture(convertedAmount, userCurrencyName)})
+                            {isDifferentCurrency && (
+                                <Text
+                                    fontSize="2xs"
+                                    color="text_secondary"
+                                    title={convertedAmount == null ? t('transaction_historical_rate_unavailable') : undefined}
+                                >
+                                    {convertedAmount != null
+                                        ? `(≈ ${formatMoneyByCurrencyCulture(convertedAmount, userCurrencyName)})`
+                                        : '(≈ —)'}
                                 </Text>
                             )}
                         </Flex>

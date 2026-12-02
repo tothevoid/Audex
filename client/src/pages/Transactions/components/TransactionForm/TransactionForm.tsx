@@ -1,5 +1,5 @@
 import React, { Fragment, useCallback, useEffect, useMemo } from 'react';
-import { Field, Input } from '@chakra-ui/react';
+import { Field, Input, Text } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getTransactionValidationSchema, TransactionFormInput } from './TransactionValidationSchema';
 import { useForm, useWatch } from 'react-hook-form';
@@ -10,6 +10,11 @@ import DateSelect from '@/shared/components/DateSelect/DateSelect';
 import MoneyInput from '@/shared/components/MoneyInput/MoneyInput';
 import { useAccounts } from '@/shared/hooks/queries/useAccounts';
 import { useTransactionTypes } from '@/shared/hooks/queries/useTransactionTypes';
+import { useCurrencyRateOnDate } from '@/shared/hooks/queries/useCurrencyHistory';
+import { useUserProfile } from '@/features/UserProfileSettingsModal/hooks/UserProfileContext';
+import { convertToDateOnly, parseIsoDateOnly } from '@/shared/utilities/dateUtils';
+import { formatDate } from '@/shared/utilities/formatters/dateFormatter';
+import { formatMoneyByCurrencyCulture } from '@/shared/utilities/formatters/moneyFormatter';
 import { generateGuid } from '@/shared/utilities/idUtilities';
 import { findEntityById } from '@/shared/utilities/arrayUtilities';
 import { Nullable } from '@/shared/utilities/nullable';
@@ -27,7 +32,8 @@ enum TransactionDirection {
 }
 
 const TransactionForm: React.FC<ModalProps> = ({ transaction, onTransactionSaved, setSubmitHandler }: ModalProps) => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
+	const { user } = useUserProfile();
 	const { data: accounts = [] } = useAccounts();
 	const { data: transactionTypes = [] } = useTransactionTypes();
 
@@ -99,8 +105,27 @@ const TransactionForm: React.FC<ModalProps> = ({ transaction, onTransactionSaved
 
 	const selectedDirection = useWatch({ control, name: "direction" });
 	const selectedAccount = useWatch({ control, name: "account" });
+	const selectedDate = useWatch({ control, name: "date" });
+	const watchedAmount = useWatch({ control, name: "amount" });
 	const currentAccount = findEntityById(accounts, selectedAccount?.id);
 	const currentCurrency = currentAccount?.currency.name ?? '';
+	const userCurrencyName = user.currency.name;
+	const isDifferentCurrency = Boolean(currentCurrency && userCurrencyName && currentCurrency !== userCurrencyName);
+	const dateString = selectedDate instanceof Date && !Number.isNaN(selectedDate.getTime())
+		? convertToDateOnly(selectedDate)
+		: undefined;
+
+	const { data: resolvedRate } = useCurrencyRateOnDate(
+		currentAccount?.currency.id,
+		dateString,
+		isDifferentCurrency && Boolean(dateString)
+	);
+
+	const effectiveRate = resolvedRate?.rate ?? currentAccount?.currency.rate ?? 1;
+	const effectiveDateObj = resolvedRate?.effectiveDate ? parseIsoDateOnly(resolvedRate.effectiveDate) : null;
+	const convertedPreview = isDifferentCurrency && watchedAmount > 0
+		? watchedAmount * effectiveRate
+		: null;
 
 	return (
 		<Fragment>
@@ -118,6 +143,20 @@ const TransactionForm: React.FC<ModalProps> = ({ transaction, onTransactionSaved
 			<Field.Root mt={4} invalid={!!errors.amount}>
 				<Field.Label>{t("entity_transaction_money_quantity")}</Field.Label>
 				<MoneyInput name="amount" control={control} currency={currentCurrency} placeholder='500' />
+				{convertedPreview !== null && (
+					<Text fontSize="xs" color="text_secondary" mt={1}>
+						≈ {formatMoneyByCurrencyCulture(convertedPreview, userCurrencyName)} (
+						{effectiveDateObj
+							? t("transaction_historical_rate_on_date", {
+								date: formatDate(effectiveDateObj, i18n, false),
+								rate: formatMoneyByCurrencyCulture(effectiveRate, userCurrencyName, 4),
+							})
+							: t("transaction_historical_rate_current", {
+								rate: formatMoneyByCurrencyCulture(effectiveRate, userCurrencyName, 4),
+							})}
+						)
+					</Text>
+				)}
 				<Field.ErrorText>{errors.amount?.message}</Field.ErrorText>
 			</Field.Root>
 			{
