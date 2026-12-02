@@ -3,6 +3,7 @@ import { getSummary } from "@/api/accounts/accountApi";
 import { AccountCurrencySummary } from "@/models/accounts/accountsSummary";
 import PageContainer from "@/shared/components/PageContainer/PageContainer";
 import AccountsList from "./components/AccountsList/AccountsList";
+import { useCurrencyAutoRefresh } from "@/shared/hooks/useCurrencyAutoRefresh";
 
 const AccountsPage: React.FC = () => {
 	const [accountCurrencySummaries, setAccountCurrencySummaries] = useState<AccountCurrencySummary[]>([]);
@@ -11,6 +12,8 @@ const AccountsPage: React.FC = () => {
 	const onAccountsChanged = useCallback(() => {
 		setRefreshTrigger((previousTrigger) => previousTrigger + 1);
 	}, []);
+
+	useCurrencyAutoRefresh(onAccountsChanged);
 
 	useEffect(() => {
 		let isMounted = true;

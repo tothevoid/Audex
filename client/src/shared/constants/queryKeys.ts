@@ -2,6 +2,15 @@ export const queryKeys = {
     currencies: {
         all: ['currencies'] as const,
     },
+    currencyHistory: {
+        all: ['currencyHistory'] as const,
+        byCurrency: (currencyId: string) =>
+            ['currencyHistory', currencyId] as const,
+        byRange: (currencyId: string, fromDate: string, toDate: string) =>
+            ['currencyHistory', currencyId, fromDate, toDate] as const,
+        rateOnDate: (currencyId: string, date: string) =>
+            ['currencyHistory', currencyId, 'rateOnDate', date] as const,
+    },
     accounts: {
         all: ['accounts'] as const,
     },

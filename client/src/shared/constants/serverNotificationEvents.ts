@@ -3,6 +3,7 @@ export const ServerNotificationEvents = {
     NotificationRead: "NotificationRead",
     AllNotificationsRead: "AllNotificationsRead",
     QuotesRecalculated: "QuotesRecalculated",
+    CurrencyRatesUpdated: "CurrencyRatesUpdated",
     ScheduledTaskStarted: "ScheduledTaskStarted",
     ScheduledTaskExecutionRecorded: "ScheduledTaskExecutionRecorded",
     ToastReceived: "ToastReceived"

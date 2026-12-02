@@ -9,6 +9,7 @@ import { AddWidgetModal } from "./components/AddWidgetModal/AddWidgetModal";
 import { BaseWidgetSettingsModal, BaseWidgetSettingsModalRef } from "./components/WidgetSettingsModal/BaseWidgetSettingsModal";
 import { getWidgetDescriptor } from "./widgets";
 import { useDashboards } from "./hooks/useDashboards";
+import { useCurrencyAutoRefresh } from "@/shared/hooks/useCurrencyAutoRefresh";
 
 export const DashboardPage: React.FC = () => {
     const {
@@ -30,6 +31,8 @@ export const DashboardPage: React.FC = () => {
         handleRemoveWidget,
         handleRefreshAll
     } = useDashboards();
+
+    useCurrencyAutoRefresh(handleRefreshAll);
 
     const addWidgetModalRef = useRef<BaseModalRef>(null);
     const widgetSettingsModalRef = useRef<BaseWidgetSettingsModalRef>(null);
