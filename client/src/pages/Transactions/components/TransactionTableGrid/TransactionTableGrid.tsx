@@ -40,7 +40,7 @@ export const TransactionTableGrid: React.FC<TransactionTableGridProps> = ({
         return {
             id: generateGuid(),
             name: '',
-            amount: -100,
+            amount: 0,
             cashback: 0,
             date: new Date(),
             account: defaultAccount,
