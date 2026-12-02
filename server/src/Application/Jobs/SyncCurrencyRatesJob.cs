@@ -35,8 +35,6 @@ namespace Audex.Application.Jobs
         private readonly ICurrencyService _currencyService;
         private readonly ICurrencyHistoryBackfillService _backfillService;
         private readonly IAppSettingsService _appSettingsService;
-        private readonly IUserProfileService _userProfileService;
-        private readonly IServerNotifier _serverNotifier;
         private readonly INotificationService _notificationService;
         private readonly ILocalizationService _localizer;
 
@@ -55,8 +53,6 @@ namespace Audex.Application.Jobs
             _currencyService = currencyService;
             _backfillService = backfillService;
             _appSettingsService = appSettingsService;
-            _userProfileService = userProfileService;
-            _serverNotifier = serverNotifier;
             _notificationService = notificationService;
             _localizer = localizer;
         }

@@ -71,7 +71,7 @@ namespace Audex.Application.Jobs
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (result?.Attachment != null && occurrenceId.HasValue && occurrenceId.Value != Guid.Empty)
+                if (result.Attachment != null && occurrenceId.HasValue && occurrenceId.Value != Guid.Empty)
                 {
                     await _attachmentService.SaveAttachmentAsync(occurrenceId.Value, result.Attachment);
                 }
