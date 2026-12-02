@@ -229,8 +229,6 @@ export const TransactionTableRow: React.FC<TransactionTableRowProps> = React.mem
                             <Box minW="155px">
                                 <BaseSelect<TransactionTypeEntity>
                                     size="sm"
-                                    menuPosition="fixed"
-                                    menuPortalTarget={typeof document !== 'undefined' ? document.body : undefined}
                                     collection={transactionTypes}
                                     selectedValue={row.transactionType}
                                     labelSelector={(transactionTypeItem) => transactionTypeItem.name}
@@ -267,8 +265,6 @@ export const TransactionTableRow: React.FC<TransactionTableRowProps> = React.mem
                             <Box minW="175px">
                                 <BaseSelect<AccountEntity>
                                     size="sm"
-                                    menuPosition="fixed"
-                                    menuPortalTarget={typeof document !== 'undefined' ? document.body : undefined}
                                     collection={accounts}
                                     selectedValue={row.account}
                                     labelSelector={(accountItem) => `${accountItem.name} (${accountItem.currency.name})`}

@@ -79,7 +79,6 @@ const CurrencyModal: React.FC<ModalProps> = ({
             submitHandler={handleFormSubmit}
             visibilityChanged={onVisibilityChanged}
             maxW="480px"
-            bodyOverflowY="visible"
         >
             <Field.Root invalid={!!errors.selectedCurrency}>
                 <Field.Label>{t("entity_currency_name")}</Field.Label>

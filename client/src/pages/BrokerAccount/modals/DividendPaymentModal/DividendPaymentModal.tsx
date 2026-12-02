@@ -1,9 +1,9 @@
 import { Field, Input } from "@chakra-ui/react";
-import { Select } from "chakra-react-select";
 import React, { RefObject, useCallback, useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
+import BaseSelect from "@/shared/components/BaseSelect/BaseSelect";
 import CollectionSelect from "@/shared/components/CollectionSelect/CollectionSelect";
 import DateSelect from "@/shared/components/DateSelect/DateSelect";
 import MoneyInput from "@/shared/components/MoneyInput/MoneyInput";
@@ -195,11 +195,14 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 			}
 			<Field.Root mt={4}>
 				<Field.Label>{t("dividend_payment_form_security")}</Field.Label>
-				<Select value={selectedSecurity} onChange={setSelectedSecurity} 
-					getOptionLabel={(security: SecurityEntity) => `${security.name} (${security.ticker})`}
-					getOptionValue={(security: SecurityEntity) => security.id}
-					options={availableSecurities}
-					isDisabled={isLoading || availableSecurities.length === 0}/>
+				<BaseSelect<SecurityEntity>
+					selectedValue={selectedSecurity}
+					onSelected={setSelectedSecurity}
+					labelSelector={(security) => `${security.name} (${security.ticker})`}
+					valueSelector={(security) => security.id}
+					collection={availableSecurities}
+					isDisabled={isLoading || availableSecurities.length === 0}
+				/>
 			</Field.Root>
 			<Field.Root mt={4} invalid={!!errors.dividend}>
 				<Field.Label>{t("entity_dividend_payment_dividend")}</Field.Label>

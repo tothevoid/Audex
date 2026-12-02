@@ -1,12 +1,16 @@
-import { ChakraStylesConfig, Select, SizeProp } from "chakra-react-select";
-import { createFilter } from "react-select";
-import { SystemStyleObject } from "@chakra-ui/react";
-import { useCallback, useMemo } from "react";
+import {
+    Combobox,
+    createListCollection,
+    Portal,
+    useFilter,
+} from "@chakra-ui/react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 const DEFAULT_MAX_VISIBLE_ROWS = 7;
 const OPTION_ROW_HEIGHT = 36;
 const MENU_VERTICAL_PADDING = 8;
+const VIEWPORT_OVERFLOW_PADDING = 8;
 
 export type ValueType<T, IsClearable extends boolean> = IsClearable extends true ? T | null : T;
 
@@ -22,70 +26,15 @@ export interface BaseSelectProps<T, IsClearable extends boolean = false> {
     isClearable?: IsClearable;
     isSearchable?: boolean;
     maxRows?: number;
-    size?: SizeProp;
-    menuPosition?: "absolute" | "fixed";
-    menuPortalTarget?: HTMLElement | null;
-    chakraStyles?: ChakraStylesConfig;
+    size?: "sm" | "md" | "lg";
+    menuPlacement?: "auto" | "bottom" | "top";
 }
 
-const defaultSelectChakraStyles: ChakraStylesConfig = {
-    control: (provided, state) => ({
-        ...provided,
-        backgroundColor: state.isDisabled ? "background_secondary" : "background_primary",
-        borderColor: "border_primary",
-        color: state.isDisabled ? "text_secondary" : "text_primary",
-        opacity: state.isDisabled ? 0.7 : 1,
-        cursor: state.isDisabled ? "not-allowed" : "default",
-        _hover: {
-            borderColor: "border_primary",
-        },
-    }),
-    input: (provided) => ({
-        ...provided,
-        color: "text_primary",
-    }),
-    option: (provided, state) => ({
-        ...provided,
-        minHeight: `${OPTION_ROW_HEIGHT}px`,
-        display: "flex",
-        alignItems: "center",
-        cursor: state.isDisabled ? "not-allowed" : "pointer",
-        opacity: state.isDisabled ? 0.45 : 1,
-        color: state.isDisabled
-            ? "text_secondary"
-            : state.isSelected
-                ? "white"
-                : "text_primary",
-        backgroundColor: state.isDisabled
-            ? "transparent"
-            : state.isSelected
-                ? "action_primary"
-                : state.isFocused
-                    ? "background_secondary"
-                    : "background_primary",
-    }),
-    singleValue: (provided, state) => ({
-        ...provided,
-        color: state.isDisabled ? "text_secondary" : "text_primary",
-    }),
-    menu: (provided) => ({
-        ...provided,
-        zIndex: 20,
-    }),
-    menuList: (provided) => ({
-        ...provided,
-        backgroundColor: "background_primary",
-        borderColor: "border_primary",
-        boxShadow: "lg",
-        borderRadius: "8px",
-        maxHeight: `${DEFAULT_MAX_VISIBLE_ROWS * OPTION_ROW_HEIGHT + MENU_VERTICAL_PADDING}px`,
-        zIndex: 20,
-    }),
-    placeholder: (provided) => ({
-        ...provided,
-        color: "gray.500",
-    }),
-};
+interface ComboboxOption<T> {
+    item: T;
+    label: string;
+    value: string;
+}
 
 const BaseSelect = <T, IsClearable extends boolean = false>({
     placeholder,
@@ -94,41 +43,20 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
     collection = [],
     labelSelector,
     valueSelector,
-    isDisabled,
+    isDisabled = false,
     isOptionVisible,
     isClearable = false as IsClearable,
     isSearchable = true,
     maxRows = DEFAULT_MAX_VISIBLE_ROWS,
     size = "md",
-    menuPosition,
-    menuPortalTarget,
-    chakraStyles: customChakraStyles,
+    menuPlacement = "auto",
 }: BaseSelectProps<T, IsClearable>) => {
     const { t } = useTranslation();
+    const { contains } = useFilter({ sensitivity: "base" });
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
 
-    const chakraStyles = useMemo(() => {
-        const baseMenuListHeight = `${maxRows * OPTION_ROW_HEIGHT + MENU_VERTICAL_PADDING}px`;
-
-        if (!customChakraStyles && maxRows === DEFAULT_MAX_VISIBLE_ROWS) {
-            return defaultSelectChakraStyles;
-        }
-
-        return {
-            ...defaultSelectChakraStyles,
-            ...customChakraStyles,
-            menuList: (provided: SystemStyleObject, state: unknown) => {
-                const defaultStyles = defaultSelectChakraStyles.menuList?.(provided, state as never) ?? provided;
-                const customStyles = customChakraStyles?.menuList?.(provided, state as never) ?? {};
-                return {
-                    ...defaultStyles,
-                    ...customStyles,
-                    maxHeight: baseMenuListHeight,
-                };
-            },
-        };
-    }, [maxRows, customChakraStyles]);
-
-    const resolvedSelectedValue = useMemo(() => {
+    const selectedItem = useMemo(() => {
         if (selectedValue === null || selectedValue === undefined || selectedValue === "") {
             return null;
         }
@@ -141,42 +69,158 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
         return collection.find((item) => String(valueSelector(item)) === targetValue) ?? null;
     }, [collection, selectedValue, valueSelector]);
 
-    const reactSelectFilter = useMemo(() => {
-        const defaultFilter = createFilter<T>();
+    const visibleOptions = useMemo<ComboboxOption<T>[]>(() => {
+        return collection
+            .filter((item) => !isOptionVisible || isOptionVisible(item))
+            .map((item) => ({
+                item,
+                label: labelSelector(item),
+                value: String(valueSelector(item)),
+            }));
+    }, [collection, isOptionVisible, labelSelector, valueSelector]);
 
-        return (candidate: { data: T; label: string; value: string }, rawInput: string) => {
-            if (isOptionVisible && !isOptionVisible(candidate.data)) {
-                return false;
-            }
-            return defaultFilter(candidate, rawInput);
-        };
-    }, [isOptionVisible]);
+    const comboboxCollection = useMemo(() => {
+        const items =
+            !isSearchable || !searchQuery.trim()
+                ? visibleOptions
+                : visibleOptions.filter((option) => contains(option.label, searchQuery));
 
-    const resolvedLabelSelector = useCallback((item: T): string => {
-        const baseLabel = labelSelector(item);
-        if (isOptionVisible && !isOptionVisible(item)) {
+        return createListCollection<ComboboxOption<T>>({
+            items,
+            itemToString: (option) => option.label,
+            itemToValue: (option) => option.value,
+        });
+    }, [visibleOptions, isSearchable, searchQuery, contains]);
+
+    const setMenuOpen = (nextOpen: boolean) => {
+        setIsOpen(nextOpen);
+        if (!nextOpen) {
+            setSearchQuery("");
+        }
+    };
+
+    const formatSelectedLabel = (): string => {
+        if (!selectedItem) {
+            return "";
+        }
+
+        const baseLabel = labelSelector(selectedItem);
+        if (isOptionVisible && !isOptionVisible(selectedItem)) {
             return `${baseLabel} (${t("entity_account_inactive_suffix")})`;
         }
+
         return baseLabel;
-    }, [labelSelector, isOptionVisible, t]);
+    };
+
+    const selectedOptionValue = selectedItem ? String(valueSelector(selectedItem)) : "";
+    const selectedValues = useMemo(
+        () => (selectedOptionValue ? [selectedOptionValue] : []),
+        [selectedOptionValue]
+    );
+    const inputValue = isOpen && isSearchable ? searchQuery : formatSelectedLabel();
+
+    const maxMenuHeight = maxRows * OPTION_ROW_HEIGHT + MENU_VERTICAL_PADDING;
+    const snappedMaxHeight = `calc(round(down, min(${maxMenuHeight}px, var(--available-height, ${maxMenuHeight}px)) - ${MENU_VERTICAL_PADDING}px, ${OPTION_ROW_HEIGHT}px) + ${MENU_VERTICAL_PADDING}px)`;
+
+    const positioning = useMemo(
+        () => ({
+            sameWidth: true,
+            placement: (menuPlacement === "top" ? "top-start" : "bottom-start") as "top-start" | "bottom-start",
+            flip: menuPlacement === "auto",
+            overflowPadding: VIEWPORT_OVERFLOW_PADDING,
+        }),
+        [menuPlacement]
+    );
 
     return (
-        <Select<T, false>
+        <Combobox.Root
+            collection={comboboxCollection}
+            value={selectedValues}
+            inputValue={inputValue}
+            open={isOpen}
+            disabled={isDisabled}
             size={size}
-            isDisabled={isDisabled}
-            filterOption={reactSelectFilter}
-            isSearchable={isSearchable}
-            chakraStyles={chakraStyles as ChakraStylesConfig<T, false>}
-            getOptionLabel={resolvedLabelSelector}
-            getOptionValue={(item) => String(valueSelector(item))}
-            options={collection as T[]}
-            value={resolvedSelectedValue}
-            isClearable={isClearable}
-            onChange={(option) => onSelected(option as ValueType<T, IsClearable>)}
-            placeholder={placeholder ?? ""}
-            menuPosition={menuPosition}
-            menuPortalTarget={menuPortalTarget}
-        />
+            closeOnSelect
+            selectionBehavior="replace"
+            positioning={positioning}
+            onOpenChange={(details) => setMenuOpen(details.open)}
+            onInputValueChange={(details) => {
+                if (isSearchable && details.reason === "input-change") {
+                    setSearchQuery(details.inputValue);
+                }
+            }}
+            onValueChange={(details) => {
+                const nextValue = details.value[0];
+                if (!nextValue) {
+                    onSelected(null as ValueType<T, IsClearable>);
+                    setSearchQuery("");
+                    return;
+                }
+
+                const matchedOption = visibleOptions.find((option) => option.value === nextValue);
+                if (matchedOption) {
+                    onSelected(matchedOption.item as ValueType<T, IsClearable>);
+                    setSearchQuery("");
+                }
+            }}
+        >
+            <Combobox.Control>
+                <Combobox.Input
+                    placeholder={placeholder ?? ""}
+                    readOnly={!isSearchable}
+                    cursor={isDisabled ? "not-allowed" : isSearchable ? "text" : "pointer"}
+                    backgroundColor={isDisabled ? "background_secondary" : "background_primary"}
+                    borderColor="border_primary"
+                    color={isDisabled ? "text_secondary" : "text_primary"}
+                    _placeholder={{ color: "text_secondary" }}
+                    onClick={() => {
+                        if (!isDisabled) {
+                            setMenuOpen(!isOpen);
+                        }
+                    }}
+                />
+                <Combobox.IndicatorGroup>
+                    {isClearable && selectedItem && !isDisabled && <Combobox.ClearTrigger />}
+                    <Combobox.Trigger />
+                </Combobox.IndicatorGroup>
+            </Combobox.Control>
+
+            <Portal>
+                <Combobox.Positioner zIndex="popover">
+                    <Combobox.Content
+                        backgroundColor="background_primary"
+                        borderColor="border_primary"
+                        borderWidth="1px"
+                        borderRadius="md"
+                        boxShadow="lg"
+                        maxH={snappedMaxHeight}
+                        overflowY="auto"
+                        py={`${MENU_VERTICAL_PADDING / 2}px`}
+                    >
+                        <Combobox.Empty px={3} py={2} color="text_secondary" fontSize="sm">
+                            {t("dashboard_empty")}
+                        </Combobox.Empty>
+                        {comboboxCollection.items.map((option) => (
+                            <Combobox.Item
+                                key={option.value}
+                                item={option}
+                                minH={`${OPTION_ROW_HEIGHT}px`}
+                                px={3}
+                                cursor="pointer"
+                                color="text_primary"
+                                _highlighted={{ backgroundColor: "background_secondary" }}
+                                _selected={{
+                                    backgroundColor: "action_primary",
+                                    color: "white",
+                                }}
+                            >
+                                <Combobox.ItemText>{option.label}</Combobox.ItemText>
+                            </Combobox.Item>
+                        ))}
+                    </Combobox.Content>
+                </Combobox.Positioner>
+            </Portal>
+        </Combobox.Root>
     );
 };
 

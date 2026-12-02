@@ -100,7 +100,6 @@ const AppSettingsModal = forwardRef<BaseModalRef>((_, ref) => {
             submitHandler={handleSubmit(onSubmit)}
             visibilityChanged={onVisibilityChanged}
             saveButtonTitle={t("modals_save_button")}
-            bodyOverflowY="visible"
         >
             <Field.Root invalid={!!errors.currencySyncBaseCurrency}>
                 <Field.Label>
