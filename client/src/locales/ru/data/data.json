@@ -13,6 +13,12 @@
     "currencies_delete_title": "Удалить валюту",
     "currencies_select_placeholder": "Выберите валюту из списка",
     "currencies_no_available_to_add": "Все доступные валюты уже добавлены",
+    "currency_history_title": "История курса",
+    "currency_history_modal_title": "История курса {{currency}} / {{quoteCurrency}}",
+    "currency_history_backfill_button": "Дозагрузить историю",
+    "currency_history_empty": "Нет исторических курсов за выбранный период. Нажмите «Дозагрузить историю» для загрузки из ЦБ РФ.",
+    "currency_history_backfill_success_title": "История загружена",
+    "currency_history_backfill_success_desc": "Загружено точек курса для {{currency}}: {{count}}",
 
     "entity_currency_name_form_title": "Валюта",
     "entity_currency_name": "Название",

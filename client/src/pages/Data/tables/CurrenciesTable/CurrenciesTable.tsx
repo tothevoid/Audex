@@ -1,16 +1,19 @@
 import { Box, Text } from "@chakra-ui/react";
+import { MdShowChart } from "react-icons/md";
 import { CurrencyEntity } from "@/models/currencies/CurrencyEntity";
 import { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useConfirm } from "@/shared/hooks/useConfirm";
 import { BaseModalRef } from "@/shared/utilities/modalUtilities";
 import CurrencyModal from "@/pages/Data/modals/CurrencyModal/CurrencyModal";
+import CurrencyHistoryModal, { CurrencyHistoryModalRef } from "@/pages/Data/modals/CurrencyHistoryModal/CurrencyHistoryModal";
 import { useUserProfile } from "@/features/UserProfileSettingsModal/hooks/UserProfileContext";
 import { formatMoneyByCurrencyCulture } from "@/shared/utilities/formatters/moneyFormatter";
 import RefreshButton from "@/shared/components/RefreshButton/RefreshButton";
 import DataTable, { ColumnDef } from "@/shared/components/DataTable/DataTable";
 import DataTableActiveCheckbox from "@/shared/components/DataTable/DataTableActiveCheckbox";
 import DataTableNameCell from "@/shared/components/DataTable/DataTableNameCell";
+import DataTableRowActionButton from "@/shared/components/DataTable/DataTableRowActionButton";
 import DataTableRowActions from "@/shared/components/DataTable/DataTableRowActions";
 import SectionHeader from "@/shared/components/SectionHeader/SectionHeader";
 import DataTableFilterBar from "@/pages/Data/components/DataTableFilterBar/DataTableFilterBar";
@@ -47,6 +50,7 @@ const CurrenciesTable: React.FC = () => {
     const { confirmDelete } = useConfirm();
 
     const modalRef = useRef<BaseModalRef>(null);
+    const historyModalRef = useRef<CurrencyHistoryModalRef>(null);
 
     const onActiveChanged = useCallback(async (currency: CurrencyEntity, isChecked: boolean) => {
         if (currency.active === isChecked) {
@@ -118,6 +122,15 @@ const CurrenciesTable: React.FC = () => {
             align: "end",
             render: (currency) => (
                 <DataTableRowActions
+                    extraActions={
+                        currency.name !== user.currency.name && (
+                            <DataTableRowActionButton
+                                icon={<MdShowChart />}
+                                title={t("currency_history_title")}
+                                onClick={() => historyModalRef.current?.openForCurrency(currency)}
+                            />
+                        )
+                    }
                     onDelete={() => onDeleteClicked(currency)}
                 />
             ),
@@ -154,6 +167,7 @@ const CurrenciesTable: React.FC = () => {
                 skeletonRows={5}
             />
             <CurrencyModal modalRef={modalRef} onSaved={onCurrencyAdded} />
+            <CurrencyHistoryModal modalRef={historyModalRef} />
         </Box>
     );
 };

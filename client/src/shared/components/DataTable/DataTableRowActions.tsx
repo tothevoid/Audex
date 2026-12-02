@@ -1,41 +1,34 @@
-import React from "react";
-import { Button, HStack, Icon } from "@chakra-ui/react";
+import React, { ReactNode } from "react";
+import { HStack } from "@chakra-ui/react";
 import { MdDelete, MdEdit } from "react-icons/md";
+import DataTableRowActionButton from "./DataTableRowActionButton";
 
 export interface DataTableRowActionsProps {
+    extraActions?: ReactNode;
     onEdit?: () => void;
     onDelete?: () => void;
 }
 
 export const DataTableRowActions: React.FC<DataTableRowActionsProps> = ({
+    extraActions,
     onEdit,
     onDelete,
 }) => {
     return (
         <HStack gap={1.5} justify="flex-end">
+            {extraActions}
             {onEdit && (
-                <Button
-                    borderColor="background_secondary"
-                    background="button_background_secondary"
-                    size="sm"
+                <DataTableRowActionButton
+                    icon={<MdEdit />}
                     onClick={onEdit}
-                >
-                    <Icon color="card_action_icon_primary">
-                        <MdEdit />
-                    </Icon>
-                </Button>
+                />
             )}
             {onDelete && (
-                <Button
-                    borderColor="background_secondary"
-                    background="button_background_secondary"
-                    size="sm"
+                <DataTableRowActionButton
+                    icon={<MdDelete />}
+                    iconColor="card_action_icon_danger"
                     onClick={onDelete}
-                >
-                    <Icon color="card_action_icon_danger">
-                        <MdDelete />
-                    </Icon>
-                </Button>
+                />
             )}
         </HStack>
     );

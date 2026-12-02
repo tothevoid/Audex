@@ -13,6 +13,12 @@
     "currencies_delete_title": "Delete currency",
     "currencies_select_placeholder": "Select currency from list",
     "currencies_no_available_to_add": "All available currencies have been added",
+    "currency_history_title": "Exchange rate history",
+    "currency_history_modal_title": "{{currency}} / {{quoteCurrency}} rate history",
+    "currency_history_backfill_button": "Load history",
+    "currency_history_empty": "No historical rates found for this period. Click \"Load history\" to fetch from CBR.",
+    "currency_history_backfill_success_title": "History loaded",
+    "currency_history_backfill_success_desc": "Loaded {{count}} rate points for {{currency}}",
 
     "entity_currency_name_form_title": "Currency",
     "entity_currency_name": "Name",

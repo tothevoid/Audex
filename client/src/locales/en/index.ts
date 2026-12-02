@@ -23,6 +23,7 @@ import validation from './validation/validation.json';
 import auth from './auth/auth.json';
 import scheduler from './scheduler/scheduler.json';
 import widgets from './dashboard/widgets.json';
+import appSettings from './settings/appSettings.json';
 
 const en = {
     ...commonGeneral,
@@ -49,7 +50,8 @@ const en = {
     ...validation,
     ...auth,
     ...scheduler,
-    ...widgets
+    ...widgets,
+    ...appSettings
 };
 
 export default en;
