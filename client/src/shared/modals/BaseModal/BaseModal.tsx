@@ -104,6 +104,7 @@ export const BaseModal = forwardRef<BaseModalRef, BaseModalProps>(
                                 fontWeight="bold"
                                 display="flex"
                                 alignItems="center"
+                                flexWrap="wrap"
                                 gap={2}
                                 pr={10}
                                 color="text_primary"

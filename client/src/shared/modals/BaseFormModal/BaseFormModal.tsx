@@ -10,6 +10,7 @@ import {
 
 export interface BaseFormModalProps {
     title: string;
+    headerExtra?: ReactNode;
     submitHandler: FormEventHandler;
     children: ReactNode;
     visibilityChanged?: (open: boolean) => void;
@@ -23,6 +24,7 @@ export const BaseFormModal = forwardRef<BaseModalRef, BaseFormModalProps>(
     (
         {
             title,
+            headerExtra,
             submitHandler,
             children,
             visibilityChanged,
@@ -39,6 +41,7 @@ export const BaseFormModal = forwardRef<BaseModalRef, BaseFormModalProps>(
             <BaseModal
                 ref={ref}
                 title={title}
+                headerExtra={headerExtra}
                 as="form"
                 onSubmit={submitHandler}
                 visibilityChanged={visibilityChanged}

@@ -1,7 +1,8 @@
-import React, { RefObject, useCallback, useState } from 'react';
-import { Tabs } from '@chakra-ui/react';
+import React, { RefObject, useCallback, useMemo, useState } from 'react';
+import { Box } from '@chakra-ui/react';
 import { useTranslation } from 'react-i18next';
 import BaseFormModal from '@/shared/modals/BaseFormModal/BaseFormModal';
+import ButtonGroup, { ButtonGroupOption } from '@/shared/components/ButtonGroup/ButtonGroup';
 import { BaseModalRef } from '@/shared/utilities/modalUtilities';
 import CurrencyTransactionForm from '@/pages/Transactions/components/CurrencyTransactionForm/CurrencyTransactionForm';
 import TransactionForm from '@/pages/Transactions/components/TransactionForm/TransactionForm';
@@ -19,6 +20,8 @@ interface ModalProps {
     onCurrencyTransactionSaved: (currencyTransaction: CurrencyTransactionEntity) => Promise<void>
 }
 
+type NewTransactionTab = "base" | "currency";
+
 interface State {
     activeFormHandler?: React.FormEventHandler
 }
@@ -30,6 +33,7 @@ const NewTransactionModal: React.FC<ModalProps> = ({
 }: ModalProps) => {
     const { t } = useTranslation();
 
+    const [activeTab, setActiveTab] = useState<NewTransactionTab>("base");
     const [state, setState] = useState<State>({});
 
     const setSubmitHandler: SetSubmitHandler = useCallback(<T extends FieldValues>(submit: UseFormHandleSubmit<T>, handler: (data: T) => Promise<void>) => {
@@ -51,26 +55,48 @@ const NewTransactionModal: React.FC<ModalProps> = ({
         await state.activeFormHandler(event);
     };
 
+    const tabOptions = useMemo<ButtonGroupOption<NewTransactionTab>[]>(() => [
+        {
+            value: "base",
+            label: t("new_transaction_account_transaction_title"),
+            icon: <GrTransaction />,
+        },
+        {
+            value: "currency",
+            label: t("new_transaction_account_currency_title"),
+            icon: <MdCurrencyExchange />,
+        },
+    ], [t]);
+
+    const headerButtons = (
+        <Box ml={{ base: 0, sm: "auto" }}>
+            <ButtonGroup<NewTransactionTab>
+                size="xs"
+                options={tabOptions}
+                value={activeTab}
+                onChange={setActiveTab}
+            />
+        </Box>
+    );
+
     return (
-        <BaseFormModal ref={modalRef} size="xl" title={t("new_transaction_form_title")} submitHandler={onSubmit}>
-            <Tabs.Root lazyMount={true} unmountOnExit={true} defaultValue="base" variant="enclosed">
-                <Tabs.List>
-                    <Tabs.Trigger value="base">
-                        <GrTransaction />
-                        {t("new_transaction_account_transaction_title")}
-                    </Tabs.Trigger>
-                    <Tabs.Trigger value="currency">
-                        <MdCurrencyExchange />
-                        {t("new_transaction_account_currency_title")}
-                    </Tabs.Trigger>
-                </Tabs.List>
-                <Tabs.Content value="base">
-                    <TransactionForm setSubmitHandler={setSubmitHandler} onTransactionSaved={onTransactionSaved} />
-                </Tabs.Content>
-                <Tabs.Content value="currency">
-                    <CurrencyTransactionForm setSubmitHandler={setSubmitHandler} onCurrencyTransactionSaved={onCurrencyTransactionSaved} />
-                </Tabs.Content>
-            </Tabs.Root>
+        <BaseFormModal
+            ref={modalRef}
+            size="xl"
+            title={t("new_transaction_form_title")}
+            headerExtra={headerButtons}
+            submitHandler={onSubmit}
+            visibilityChanged={(open) => {
+                if (!open) {
+                    setActiveTab("base");
+                }
+            }}
+        >
+            {activeTab === "base" ? (
+                <TransactionForm setSubmitHandler={setSubmitHandler} onTransactionSaved={onTransactionSaved} />
+            ) : (
+                <CurrencyTransactionForm setSubmitHandler={setSubmitHandler} onCurrencyTransactionSaved={onCurrencyTransactionSaved} />
+            )}
         </BaseFormModal>
     );
 };

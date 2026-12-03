@@ -16,5 +16,6 @@ export const appTheme = createSystem(defaultConfig, {
 export const darkTheme = appTheme;
 
 export * from "./types";
+export * from "./statusStyles";
 export * from "./colors/dark";
 export * from "./colors/solarizedLight";

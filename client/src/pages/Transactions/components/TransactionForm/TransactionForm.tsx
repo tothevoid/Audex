@@ -1,11 +1,14 @@
 import React, { Fragment, useCallback, useEffect, useMemo } from 'react';
 import { Field, Input, Text } from '@chakra-ui/react';
+import { LuMinus, LuPlus } from 'react-icons/lu';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getTransactionValidationSchema, TransactionFormInput } from './TransactionValidationSchema';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { TransactionEntity } from '@/models/transactions/TransactionEntity';
 import CollectionSelect from '@/shared/components/CollectionSelect/CollectionSelect';
+import { FormRadioButtonGroup, RadioButtonGroupOption } from '@/shared/components/RadioButtonGroup';
+import { FormRow } from '@/shared/components/FormRow';
 import DateSelect from '@/shared/components/DateSelect/DateSelect';
 import MoneyInput from '@/shared/components/MoneyInput/MoneyInput';
 import { useAccounts } from '@/shared/hooks/queries/useAccounts';
@@ -38,8 +41,8 @@ const TransactionForm: React.FC<ModalProps> = ({ transaction, onTransactionSaved
 	const { data: transactionTypes = [] } = useTransactionTypes();
 
 	const transactionOptions = useMemo(() => [
-		{ label: t("entity_transaction_direction_income"), value: TransactionDirection.Income },
 		{ label: t("entity_transaction_direction_outcome"), value: TransactionDirection.Spent },
+		{ label: t("entity_transaction_direction_income"), value: TransactionDirection.Income },
 	], [t]);
 
 	const getDefaultTransactionFormValues = useCallback(() => {
@@ -47,9 +50,10 @@ const TransactionForm: React.FC<ModalProps> = ({ transaction, onTransactionSaved
 			Math.abs(transaction.amount) :
 			0;
 
-		const direction = transaction && transaction.amount > 0 ?
-			transactionOptions[0] :
-			transactionOptions[1];
+		const defaultDirectionValue = transaction && transaction.amount > 0
+			? TransactionDirection.Income
+			: TransactionDirection.Spent;
+		const direction = transactionOptions.find((option) => option.value === defaultDirectionValue)!;
 
 		const initialAccount = transaction?.account
 			? findEntityById(accounts, transaction.account.id, transaction.account)
@@ -127,64 +131,82 @@ const TransactionForm: React.FC<ModalProps> = ({ transaction, onTransactionSaved
 		? watchedAmount * effectiveRate
 		: null;
 
+	const directionControlOptions = useMemo<RadioButtonGroupOption<TransactionDirection>[]>(() => [
+		{
+			label: t("entity_transaction_direction_outcome"),
+			value: TransactionDirection.Spent,
+			icon: <LuMinus />,
+			tone: "danger",
+		},
+		{
+			label: t("entity_transaction_direction_income"),
+			value: TransactionDirection.Income,
+			icon: <LuPlus />,
+			tone: "success",
+		},
+	], [t]);
+
 	return (
 		<Fragment>
-			<Field.Root invalid={!!errors.name}>
+			<Field.Root>
+				<FormRadioButtonGroup
+					name="direction"
+					control={control}
+					options={directionControlOptions}
+					valueSelector={(direction) => direction.value as TransactionDirection}
+					fieldValueSelector={(option) => ({ label: option.label, value: option.value })}
+				/>
+			</Field.Root>
+			<Field.Root mt={4} invalid={!!errors.name}>
 				<Field.Label>{t("entity_transaction_name")}</Field.Label>
-				<Input {...register("name")} autoComplete="off" placeholder='Grocery' />
-			</Field.Root>
-			<Field.Root mt={4}>
-				<Field.Label>{t("entity_transaction_direction")}</Field.Label>
-				<CollectionSelect name="direction" control={control} placeholder="Select direction"
-					collection={transactionOptions}
-					labelSelector={(option => option.label)}
-					valueSelector={(option => option.value)} />
-			</Field.Root>
-			<Field.Root mt={4} invalid={!!errors.amount}>
-				<Field.Label>{t("entity_transaction_money_quantity")}</Field.Label>
-				<MoneyInput name="amount" control={control} currency={currentCurrency} placeholder='500' />
-				{convertedPreview !== null && (
-					<Text fontSize="xs" color="text_secondary" mt={1}>
-						≈ {formatMoneyByCurrencyCulture(convertedPreview, userCurrencyName)} (
-						{effectiveDateObj
-							? t("transaction_historical_rate_on_date", {
-								date: formatDate(effectiveDateObj, i18n, false),
-								rate: formatMoneyByCurrencyCulture(effectiveRate, userCurrencyName, 4),
-							})
-							: t("transaction_historical_rate_current", {
-								rate: formatMoneyByCurrencyCulture(effectiveRate, userCurrencyName, 4),
-							})}
-						)
-					</Text>
-				)}
-				<Field.ErrorText>{errors.amount?.message}</Field.ErrorText>
-			</Field.Root>
-			{
-				selectedDirection?.value === TransactionDirection.Spent ?
-					<Field.Root mt={4} invalid={!!errors.cashback}>
-						<Field.Label>{t("entity_transaction_cashback")}</Field.Label>
-						<MoneyInput name="cashback" control={control} currency={currentCurrency} placeholder='100' />
-						<Field.ErrorText>{errors.cashback?.message}</Field.ErrorText>
-					</Field.Root> :
-					<Fragment />
-			}
-			<Field.Root mt={4} invalid={!!errors.date}>
-				<Field.Label>{t("entity_transaction_date")}</Field.Label>
-				<DateSelect name="date" control={control} />
-				<Field.ErrorText>{errors.date?.message}</Field.ErrorText>
+				<Input {...register("name")} autoComplete="off" placeholder={t("entity_transaction_name_placeholder")} />
+				<Field.ErrorText>{errors.name?.message}</Field.ErrorText>
 			</Field.Root>
 			<Field.Root mt={4} invalid={!!errors.account}>
 				<Field.Label>{t("entity_transaction_account")}</Field.Label>
-				<CollectionSelect name="account" control={control} placeholder="Select account"
+				<CollectionSelect name="account" control={control} placeholder={t("entity_transaction_account_placeholder")}
 					collection={accounts}
 					labelSelector={(accountItem) => accountItem.name}
 					valueSelector={(accountItem) => accountItem.id}
 					isOptionVisible={(accountItem) => accountItem.active} />
 				<Field.ErrorText>{errors.account?.message}</Field.ErrorText>
 			</Field.Root>
+			<FormRow>
+				<Field.Root invalid={!!errors.amount}>
+					<Field.Label>{t("entity_transaction_money_quantity")}</Field.Label>
+					<MoneyInput name="amount" control={control} currency={currentCurrency} placeholder='500' />
+					{convertedPreview !== null && (
+						<Text fontSize="xs" color="text_secondary" mt={1}>
+							≈ {formatMoneyByCurrencyCulture(convertedPreview, userCurrencyName)} (
+							{effectiveDateObj
+								? t("transaction_historical_rate_on_date", {
+									date: formatDate(effectiveDateObj, i18n, false),
+									rate: formatMoneyByCurrencyCulture(effectiveRate, userCurrencyName, 4),
+								})
+								: t("transaction_historical_rate_current", {
+									rate: formatMoneyByCurrencyCulture(effectiveRate, userCurrencyName, 4),
+								})}
+							)
+						</Text>
+					)}
+					<Field.ErrorText>{errors.amount?.message}</Field.ErrorText>
+				</Field.Root>
+				{selectedDirection?.value === TransactionDirection.Spent && (
+					<Field.Root invalid={!!errors.cashback}>
+						<Field.Label>{t("entity_transaction_cashback")}</Field.Label>
+						<MoneyInput name="cashback" control={control} currency={currentCurrency} placeholder='100' />
+						<Field.ErrorText>{errors.cashback?.message}</Field.ErrorText>
+					</Field.Root>
+				)}
+			</FormRow>
+			<Field.Root mt={4} invalid={!!errors.date}>
+				<Field.Label>{t("entity_transaction_date")}</Field.Label>
+				<DateSelect name="date" control={control} />
+				<Field.ErrorText>{errors.date?.message}</Field.ErrorText>
+			</Field.Root>
 			<Field.Root mt={4} invalid={!!errors.transactionType}>
 				<Field.Label>{t("entity_transaction_transaction_type")}</Field.Label>
-				<CollectionSelect name="transactionType" control={control} placeholder="Select type"
+				<CollectionSelect name="transactionType" control={control} placeholder={t("entity_transaction_transaction_type_placeholder")}
 					collection={transactionTypes}
 					labelSelector={(transactionTypeItem) => transactionTypeItem.name}
 					valueSelector={(transactionTypeItem) => transactionTypeItem.id}

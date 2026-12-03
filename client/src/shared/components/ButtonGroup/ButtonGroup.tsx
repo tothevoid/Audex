@@ -1,8 +1,10 @@
+import { ReactNode } from 'react';
 import { Button, HStack } from '@chakra-ui/react';
 
 export interface ButtonGroupOption<T> {
     value: T;
     label: string;
+    icon?: ReactNode;
 }
 
 export interface ButtonGroupProps<T> {
@@ -50,6 +52,7 @@ export function ButtonGroup<T extends string | number | boolean>({
                         variant={isSelected ? 'solid' : 'outline'}
                         onClick={handleClick}
                     >
+                        {opt.icon}
                         {opt.label}
                     </Button>
                 );

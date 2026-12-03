@@ -1,6 +1,7 @@
 import { Badge, BadgeProps, Box } from '@chakra-ui/react';
+import { SEMANTIC_TONE_STYLES, SemanticTone } from '@/theme';
 
-export type AccentBadgeVariant = 'success' | 'danger' | 'info' | 'neutral' | 'primary' | 'warning';
+export type AccentBadgeVariant = Exclude<SemanticTone, 'default'>;
 
 export interface AccentBadgeProps extends Omit<BadgeProps, 'variant'> {
     variant?: AccentBadgeVariant;
@@ -21,40 +22,7 @@ export const AccentBadge: React.FC<AccentBadgeProps> = ({
     borderWidth = '1px',
     ...rest
 }) => {
-    const variantStyles: Record<AccentBadgeVariant, { bg: string; color: string; borderColor: string }> = {
-        success: {
-            bg: 'status_success_bg',
-            color: 'status_success',
-            borderColor: 'status_success_border',
-        },
-        danger: {
-            bg: 'status_danger_bg',
-            color: 'status_danger',
-            borderColor: 'status_danger_border',
-        },
-        info: {
-            bg: 'status_info_bg',
-            color: 'status_info',
-            borderColor: 'status_info_border',
-        },
-        warning: {
-            bg: 'status_warning_bg',
-            color: 'status_warning',
-            borderColor: 'status_warning_border',
-        },
-        neutral: {
-            bg: 'background_secondary',
-            color: 'text_secondary',
-            borderColor: 'border_primary',
-        },
-        primary: {
-            bg: 'status_success_bg',
-            color: 'action_primary',
-            borderColor: 'status_success_border',
-        },
-    };
-
-    const styles = variantStyles[variant];
+    const styles = SEMANTIC_TONE_STYLES[variant];
 
     return (
         <Badge
