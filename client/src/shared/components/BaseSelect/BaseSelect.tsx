@@ -1,10 +1,12 @@
 import {
+    Box,
     Combobox,
     createListCollection,
+    HStack,
     Portal,
     useFilter,
 } from "@chakra-ui/react";
-import { useMemo, useRef, useState } from "react";
+import { ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 const DEFAULT_MAX_VISIBLE_ROWS = 7;
@@ -21,6 +23,7 @@ export interface BaseSelectProps<T, IsClearable extends boolean = false> {
     selectedValue?: T | string | number | null | undefined;
     labelSelector: (item: T) => string;
     valueSelector: (item: T) => string | number;
+    iconSelector?: (item: T) => ReactNode;
     onSelected: (item: ValueType<T, IsClearable>) => void;
     isDisabled?: boolean;
     isOptionVisible?: (item: T) => boolean;
@@ -44,6 +47,7 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
     collection = [],
     labelSelector,
     valueSelector,
+    iconSelector,
     isDisabled = false,
     isOptionVisible,
     isClearable = false as IsClearable,
@@ -174,10 +178,25 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
                 }
             }}
         >
-            <Combobox.Control ref={controlRef}>
+            <Combobox.Control ref={controlRef} position="relative">
+                {!isOpen && selectedItem && iconSelector && (
+                    <Box
+                        position="absolute"
+                        left={2.5}
+                        top="50%"
+                        transform="translateY(-50%)"
+                        zIndex={1}
+                        pointerEvents="none"
+                        display="flex"
+                        alignItems="center"
+                    >
+                        {iconSelector(selectedItem)}
+                    </Box>
+                )}
                 <Combobox.Input
                     placeholder={placeholder ?? ""}
                     readOnly={!isSearchable}
+                    pl={!isOpen && selectedItem && iconSelector ? 9 : undefined}
                     cursor={isDisabled ? "not-allowed" : isSearchable ? "text" : "pointer"}
                     backgroundColor={isDisabled ? "background_secondary" : "background_primary"}
                     borderColor="border_primary"
@@ -224,7 +243,10 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
                                     color: "white",
                                 }}
                             >
-                                <Combobox.ItemText>{option.label}</Combobox.ItemText>
+                                <HStack gap={2} minW={0} w="100%">
+                                    {iconSelector?.(option.item)}
+                                    <Combobox.ItemText truncate>{option.label}</Combobox.ItemText>
+                                </HStack>
                             </Combobox.Item>
                         ))}
                     </Combobox.Content>

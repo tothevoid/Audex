@@ -65,7 +65,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
         return showSeconds ? `${hours}:${minutes}:${seconds}` : `${hours}:${minutes}`;
     }, [selectedDate, showSeconds]);
 
-    const timeInputWidth = showSeconds ? "125px" : "100px";
+    const timeInputWidth = showSeconds ? "112px" : "90px";
 
     return (
         <HStack gap={2} width={fullWidth ? "100%" : width} maxW={maxW} align="center">
@@ -82,9 +82,9 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
             <TimeInput
                 value={timeValue}
                 onChange={handleTimeChange}
+                showSeconds={showSeconds}
                 disabled={disabled}
                 size={size}
-                step={showSeconds ? "1" : undefined}
                 width={timeInputWidth}
                 minW={timeInputWidth}
                 maxW={timeInputWidth}

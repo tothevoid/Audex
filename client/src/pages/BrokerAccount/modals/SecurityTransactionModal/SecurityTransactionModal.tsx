@@ -1,11 +1,16 @@
 import { Field } from "@chakra-ui/react";
+import { LuMinus, LuPlus } from "react-icons/lu";
+import { HiOutlineBuildingOffice2 } from "react-icons/hi2";
 import React, { RefObject, useCallback, useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
 import CollectionSelect from "@/shared/components/CollectionSelect/CollectionSelect";
+import { FormRadioButtonGroup, RadioButtonGroupOption } from "@/shared/components/RadioButtonGroup";
+import { FormRow } from "@/shared/components/FormRow";
+import StoredIcon from "@/shared/components/StoredIcon";
 import MoneyInput from "@/shared/components/MoneyInput/MoneyInput";
-import { getSecurities } from "@/api/securities/securityApi";
+import { getIconUrl, getSecurities } from "@/api/securities/securityApi";
 import { getBrokerAccounts } from "@/api/brokers/brokerAccountApi";
 import { BrokerAccountEntity } from "@/models/brokers/BrokerAccountEntity";
 import { SecurityEntity } from "@/models/securities/SecurityEntity";
@@ -51,7 +56,7 @@ const SecurityTransactionModal: React.FC<ModalProps> = ({
 	isGlobalBrokerAccount
 }: ModalProps) => {
 	const { t } = useTranslation();
-	const [state, setState] = useState<State>({ securities: [], brokerAccounts: []});
+	const [state, setState] = useState<State>({ securities: [], brokerAccounts: [] });
 
 	const operations = useMemo(() => [
 		{ label: t("entity_security_transaction_operation_buy"), value: SecurityTransactionOperation.Buy },
@@ -92,7 +97,7 @@ const SecurityTransactionModal: React.FC<ModalProps> = ({
 
 	const validationSchema = useMemo(() => getSecurityTransactionValidationSchema(t), [t]);
 
-	const { control, handleSubmit, formState: { errors }, reset} = useForm<SecurityTransactionFormInput>({
+	const { control, handleSubmit, formState: { errors }, reset } = useForm<SecurityTransactionFormInput>({
 		resolver: zodResolver(validationSchema),
 		mode: "onBlur",
 		defaultValues: getFormDefaultValues()
@@ -148,58 +153,87 @@ const SecurityTransactionModal: React.FC<ModalProps> = ({
 		handleSubmit(onSubmit)(event);
 	};
 
+	const operationControlOptions = useMemo<RadioButtonGroupOption<SecurityTransactionOperation>[]>(() => [
+		{
+			label: t("entity_security_transaction_operation_buy"),
+			value: SecurityTransactionOperation.Buy,
+			icon: <LuPlus />,
+			tone: "success",
+		},
+		{
+			label: t("entity_security_transaction_operation_sell"),
+			value: SecurityTransactionOperation.Sell,
+			icon: <LuMinus />,
+			tone: "danger",
+		},
+	], [t]);
+
 	return (
 		<BaseFormModal ref={modalRef} title={t("entity_security_transaction_form_title")} submitHandler={handleFormSubmit}>
+			<Field.Root>
+				<FormRadioButtonGroup
+					name="operation"
+					control={control}
+					options={operationControlOptions}
+					valueSelector={(operation) => operation.value as SecurityTransactionOperation}
+					fieldValueSelector={(option) => ({ label: option.label, value: option.value })}
+				/>
+			</Field.Root>
 			{
 				isGlobalBrokerAccount && <Field.Root mt={4} invalid={!!errors.brokerAccount}>
 					<Field.Label>{t("entity_security_transaction_broker_account")}</Field.Label>
-					<CollectionSelect name="brokerAccount" control={control} placeholder="Select broker account"
-						collection={state.brokerAccounts} 
-						labelSelector={(brokerAccount => brokerAccount.name)} 
-						valueSelector={(brokerAccount => brokerAccount.id)}/>
+					<CollectionSelect name="brokerAccount" control={control} placeholder={t("entity_security_transaction_broker_account_placeholder")}
+						collection={state.brokerAccounts}
+						labelSelector={(brokerAccount => brokerAccount.name)}
+						valueSelector={(brokerAccount => brokerAccount.id)} />
 					<Field.ErrorText>{errors.brokerAccount?.message}</Field.ErrorText>
 				</Field.Root>
 			}
-			<Field.Root mt={4}>
-				<Field.Label>{t("entity_security_transaction_operation")}</Field.Label>
-				<CollectionSelect name="operation" control={control} placeholder="Select operation"
-					collection={operations} 
-					labelSelector={(operation => operation.label)} 
-					valueSelector={(operation => operation.value)}/>
-			</Field.Root>
 			<Field.Root mt={4} invalid={!!errors.security}>
 				<Field.Label>{t("entity_security_transaction_security")}</Field.Label>
-				<CollectionSelect name="security" control={control} placeholder="Select security"
+				<CollectionSelect name="security" control={control} placeholder={t("entity_security_transaction_security_placeholder")}
 					collection={state.securities} 
 					labelSelector={(security => security.name)} 
-					valueSelector={(security => security.id)}/>
+					valueSelector={(security => security.id)}
+					iconSelector={(security) => (
+						<StoredIcon
+							src={security.iconKey ? getIconUrl(security.iconKey) : undefined}
+							fallbackIcon={<HiOutlineBuildingOffice2 size={14} color="var(--chakra-colors-text_secondary)" />}
+							size={20}
+							shape="rounded"
+						/>
+					)} />
 				<Field.ErrorText>{errors.security?.message}</Field.ErrorText>
 			</Field.Root>
 			<Field.Root mt={4} invalid={!!errors.date}>
 				<Field.Label>{t("entity_security_transaction_date")}</Field.Label>
-				<DateSelect name="date" control={control} isDateTime={true}/>
+				<DateSelect name="date" control={control} isDateTime={true} />
 				<Field.ErrorText>{errors.date?.message}</Field.ErrorText>
 			</Field.Root>
-			<Field.Root mt={4} invalid={!!errors.price}>
-				<Field.Label>{t("entity_security_transaction_price")}</Field.Label>
-				<MoneyInput name="price" control={control} currency={securityCurrency} placeholder='100' />
-				<Field.ErrorText>{errors.price?.message}</Field.ErrorText>
-			</Field.Root>
-			<Field.Root mt={4} invalid={!!errors.quantity}>
-				<Field.Label>{t("entity_security_transaction_quantity")}</Field.Label>
-				<MoneyInput name="quantity" control={control} currency="шт." decimalScale={0} showWordsHelper={false} placeholder='100' />
-				<Field.ErrorText>{errors.quantity?.message}</Field.ErrorText>
-			</Field.Root>
-			<Field.Root mt={4} invalid={!!errors.brokerCommission}>
-				<Field.Label>{t("entity_security_transaction_broker_commission")}</Field.Label>
-				<MoneyInput name="brokerCommission" control={control} currency={securityCurrency} placeholder='0' />
-				<Field.ErrorText>{errors.brokerCommission?.message}</Field.ErrorText>
-			</Field.Root>
-			<Field.Root mt={4} invalid={!!errors.stockExchangeCommission}>
-				<Field.Label>{t("entity_security_transaction_stock_exchange_commission")}</Field.Label>
-				<MoneyInput name="stockExchangeCommission" control={control} currency={securityCurrency} placeholder='0' />
-				<Field.ErrorText>{errors.stockExchangeCommission?.message}</Field.ErrorText>
-			</Field.Root>
+			<FormRow>
+				<Field.Root invalid={!!errors.price}>
+					<Field.Label>{t("entity_security_transaction_price")}</Field.Label>
+					<MoneyInput name="price" control={control} currency={securityCurrency} placeholder='100' />
+					<Field.ErrorText>{errors.price?.message}</Field.ErrorText>
+				</Field.Root>
+				<Field.Root invalid={!!errors.quantity}>
+					<Field.Label>{t("entity_security_transaction_quantity")}</Field.Label>
+					<MoneyInput name="quantity" control={control} currency={t("broker_account_security_card_pieces")} decimalScale={0} showWordsHelper={false} placeholder='100' />
+					<Field.ErrorText>{errors.quantity?.message}</Field.ErrorText>
+				</Field.Root>
+			</FormRow>
+			<FormRow>
+				<Field.Root invalid={!!errors.brokerCommission}>
+					<Field.Label>{t("entity_security_transaction_broker_commission")}</Field.Label>
+					<MoneyInput name="brokerCommission" control={control} currency={securityCurrency} placeholder='0' />
+					<Field.ErrorText>{errors.brokerCommission?.message}</Field.ErrorText>
+				</Field.Root>
+				<Field.Root invalid={!!errors.stockExchangeCommission}>
+					<Field.Label>{t("entity_security_transaction_stock_exchange_commission")}</Field.Label>
+					<MoneyInput name="stockExchangeCommission" control={control} currency={securityCurrency} placeholder='0' />
+					<Field.ErrorText>{errors.stockExchangeCommission?.message}</Field.ErrorText>
+				</Field.Root>
+			</FormRow>
 			<Field.Root mt={4} invalid={!!errors.tax}>
 				<Field.Label>{t("entity_security_transaction_tax")}</Field.Label>
 				<MoneyInput name="tax" control={control} currency={securityCurrency} placeholder='0' />
