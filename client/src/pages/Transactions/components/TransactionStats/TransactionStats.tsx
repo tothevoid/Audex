@@ -9,12 +9,10 @@ import { getChartLabelConfig } from '@/shared/utilities/chartUtilities';
 import { useUserProfile } from '@/features/UserProfileSettingsModal/hooks/UserProfileContext';
 import { formatMoneyByCurrencyCulture } from '@/shared/utilities/formatters/moneyFormatter';
 import { CHARTS_COLORS } from '@/shared/constants/chartColors';
-import { TypeFilterMode } from '@/pages/Transactions/components/TransactionFilterBar/TransactionFilterBar';
 
 export type TransactionStatsProps = {
     accounts: AccountEntity[];
     transactions: TransactionEntity[];
-    typeFilter: TypeFilterMode;
     selectedCategoryId?: string;
     onCategoryClick?: (categoryId: string) => void;
     selectedAccountId?: string;
@@ -39,7 +37,7 @@ const getGraphData = (
 ): PieChartData[] => {
     const accumulator = new Map<string, { name: string; value: number }>();
 
-    transactions.forEach((currentValue) => {
+    transactions.filter((transaction) => transaction.amount < 0).forEach((currentValue) => {
         const { id, name } = itemSelector(currentValue);
         const rate = currentValue.account.currency.rate || 1;
         const currentQuantity = Math.abs(currentValue.amount * rate);
@@ -63,7 +61,6 @@ const getGraphData = (
 const TransactionStats: React.FC<TransactionStatsProps> = ({
     accounts,
     transactions,
-    typeFilter,
     selectedCategoryId,
     onCategoryClick,
     selectedAccountId,
@@ -75,7 +72,6 @@ const TransactionStats: React.FC<TransactionStatsProps> = ({
     const { user } = useUserProfile();
     const colors = CHARTS_COLORS;
 
-    const isIncomeMode = typeFilter === 'income';
     const activeId = selectedGrouping === DataGrouping.ByType ? selectedCategoryId : selectedAccountId;
 
     const handleItemClick = (id: string) => {
@@ -198,7 +194,7 @@ const TransactionStats: React.FC<TransactionStatsProps> = ({
                                 pointerEvents="none"
                             >
                                 <Text fontSize="2xs" color="text_secondary" fontWeight={500}>
-                                    {isIncomeMode ? t('stats_total_income') : t('stats_total_spent')}
+                                    {t('stats_total_spent')}
                                 </Text>
                                 <Text fontSize="md" fontWeight={700} color="text_primary">
                                     {formatMoneyByCurrencyCulture(totalSum, user.currency.name)}

@@ -292,7 +292,6 @@ const TransactionsPage: React.FC = () => {
                         <TransactionStats
                             accounts={accounts}
                             transactions={statsTransactions}
-                            typeFilter={typeFilter}
                             selectedCategoryId={selectedCategoryId}
                             onCategoryClick={handleCategoryClick}
                             selectedAccountId={selectedAccountId}
