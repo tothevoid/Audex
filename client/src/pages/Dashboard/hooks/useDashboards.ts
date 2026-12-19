@@ -98,13 +98,18 @@ export const useDashboards = () => {
         }
     };
 
-    // Handle layout reposition / resize from react-grid-layout
-    const handleLayoutChange = async (currentLayout: Layout) => {
+    // Persist layout changes after a widget is moved or resized.
+    const handleLayoutCommit = async (currentLayout: Layout) => {
         if (!isEditMode) return;
 
         const updated = widgets.map(widget => {
             const layoutItem = currentLayout.find(item => item.i === widget.id);
             if (!layoutItem) return widget;
+
+            const grid = normalizeWidgetGrid(widget.grid);
+            if (layoutItem.x === grid.x && layoutItem.y === grid.y && layoutItem.w === grid.w && layoutItem.h === grid.h) {
+                return widget;
+            }
 
             return {
                 ...widget,
@@ -117,6 +122,8 @@ export const useDashboards = () => {
                 }
             };
         });
+
+        if (updated.every((widget, index) => widget === widgets[index])) return;
 
         setWidgets(updated);
         await saveWidgetsToBackend(updated);
@@ -224,7 +231,7 @@ export const useDashboards = () => {
         handleRenameDashboard,
         handleSetDefaultDashboard,
         handleDeleteDashboard,
-        handleLayoutChange,
+        handleLayoutCommit,
         handleSaveWidgetSettings,
         handleRemoveWidget,
         handleRefreshAll

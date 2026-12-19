@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ResponsiveGridLayout, useContainerWidth, Layout } from "react-grid-layout";
+import { ResponsiveGridLayout, useContainerWidth, EventCallback, Layout } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "./DashboardGrid.scss";
 import { MdDashboardCustomize } from "react-icons/md";
@@ -13,7 +13,7 @@ interface DashboardGridProps {
     widgets: WidgetConfig[];
     dashboardId: string;
     isEditMode: boolean;
-    onLayoutChange: (layout: Layout) => void;
+    onLayoutCommit: (layout: Layout) => void;
     onRemoveWidget: (widgetId: string) => void;
     onOpenSettings: (widget: WidgetConfig) => void;
     onOpenAddWidget: () => void;
@@ -23,13 +23,13 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     widgets,
     dashboardId,
     isEditMode,
-    onLayoutChange,
+    onLayoutCommit,
     onRemoveWidget,
     onOpenSettings,
     onOpenAddWidget
 }) => {
     const { t } = useTranslation();
-    const { width, containerRef: measuredRef } = useContainerWidth();
+    const { width, mounted, containerRef: measuredRef } = useContainerWidth({ measureBeforeMount: true });
 
     const layouts = {
         lg: widgets.map(widget => {
@@ -46,12 +46,26 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         })
     };
 
-    const handleLayoutChange = (currentLayout: Layout) => {
-        onLayoutChange(currentLayout);
+    const handleLayoutCommit: EventCallback = (layout, previousItem) => {
+        if (!previousItem) return;
+
+        const currentItem = layout.find((item) => item.i === previousItem.i);
+        if (!currentItem) return;
+
+        if (
+            currentItem.x === previousItem.x &&
+            currentItem.y === previousItem.y &&
+            currentItem.w === previousItem.w &&
+            currentItem.h === previousItem.h
+        ) {
+            return;
+        }
+
+        onLayoutCommit(layout);
     };
 
     return (
-        <div ref={measuredRef} style={{ width: "100%", minHeight: "450px" }}>
+        <div ref={measuredRef} style={{ width: "100%", minHeight: "450px", contain: "inline-size" }}>
             {widgets.length === 0 ? (
                 <Placeholder
                     text={t("dashboard_no_widgets")}
@@ -62,9 +76,9 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
                         onClick={onOpenAddWidget}
                     />
                 </Placeholder>
-            ) : (
+            ) : mounted && width > 0 ? (
                 <ResponsiveGridLayout
-                    width={width > 0 ? width : 1200}
+                    width={width}
                     className="layout"
                     layouts={layouts}
                     breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
@@ -77,7 +91,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
                     resizeConfig={{
                         enabled: isEditMode
                     }}
-                    onLayoutChange={handleLayoutChange}
+                    onDragStop={handleLayoutCommit}
+                    onResizeStop={handleLayoutCommit}
                     margin={[16, 16]}
                     containerPadding={[0, 0]}
                 >
@@ -92,7 +107,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
                         />
                     ))}
                 </ResponsiveGridLayout>
-            )}
+            ) : null}
         </div>
     );
 };

@@ -26,7 +26,7 @@ export const DashboardPage: React.FC = () => {
         handleRenameDashboard,
         handleSetDefaultDashboard,
         handleDeleteDashboard,
-        handleLayoutChange,
+        handleLayoutCommit,
         handleSaveWidgetSettings,
         handleRemoveWidget,
         handleRefreshAll
@@ -99,7 +99,7 @@ export const DashboardPage: React.FC = () => {
                         widgets={widgets}
                         dashboardId={activeDashboardId ?? ""}
                         isEditMode={isEditMode}
-                        onLayoutChange={handleLayoutChange}
+                        onLayoutCommit={handleLayoutCommit}
                         onRemoveWidget={handleRemoveWidget}
                         onOpenSettings={handleOpenWidgetSettings}
                         onOpenAddWidget={() => addWidgetModalRef.current?.openModal()}
