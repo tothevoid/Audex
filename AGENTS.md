@@ -11,7 +11,8 @@ Core engineering standards, Git policies, search rules, and verification workflo
 ## 🧹 Clean Code & Engineering Standards
 
 ### 1. No Abbreviated or Single-Letter Variable Names
-- **Meaningful Identifiers**: NEVER use abbreviated or single-letter variable names (`tz`, `tx`, `r`, `t`, `i`, `g`, `sec`, `dto`).
+- **Meaningful Identifiers**: NEVER use abbreviated or single-letter variable names (`tz`, `tx`, `r`, `i`, `g`, `sec`, `dto`) except as specified below.
+- **i18next exception** — Keep `t` in `const { t } = useTranslation()` and in parameters typed as `t: TFunction`. Do not alias it to `translate`.
 - **Expressive Naming**: Use full descriptive domain names for all variables, parameters, lambdas, and properties (`timeZone`, `transaction`, `row`, `importer`, `security`, `group`, `userProfile`).
 
 ### 2. Method Decomposition & Single Responsibility
