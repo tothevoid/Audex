@@ -141,4 +141,4 @@ const Transaction: React.FC<Props> = ({
     );
 };
 
-export default Transaction;
+export default React.memo(Transaction);

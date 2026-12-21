@@ -12,6 +12,8 @@ const currencyMapping = new Map<Currency, string>([
 	[Currency.EUR, "EUR"]
 ]);
 
+const currencyFormatters = new Map<string, Intl.NumberFormat>();
+
 export const formatMoney = (value: number, currency: Currency = Currency.RUB) => {
 	return new Intl.NumberFormat("ru-RU", {
 		style: "currency",
@@ -26,11 +28,18 @@ export const formatMoneyByCurrencyCulture = (value: number, currency: Nullable<s
 		return value.toString();
 	}
 
-  	return new Intl.NumberFormat("ru-RU", {
-		style: "currency",
-		currency: currency,
-		minimumFractionDigits: digits,
-	}).format(value);
+	const formatterKey = `${currency}:${digits}`;
+	let formatter = currencyFormatters.get(formatterKey);
+	if (!formatter) {
+		formatter = new Intl.NumberFormat("ru-RU", {
+			style: "currency",
+			currency,
+			minimumFractionDigits: digits,
+		});
+		currencyFormatters.set(formatterKey, formatter);
+	}
+
+	return formatter.format(value);
 };
 
 /**

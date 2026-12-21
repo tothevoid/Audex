@@ -18,6 +18,8 @@ const VIEWPORT_OVERFLOW_PADDING = 8;
 export type ValueType<T, IsClearable extends boolean> = IsClearable extends true ? T | null : T;
 
 export interface BaseSelectProps<T, IsClearable extends boolean = false> {
+    ariaLabel?: string;
+    defaultOpen?: boolean;
     placeholder?: string;
     collection: readonly T[] | T[];
     selectedValue?: T | string | number | null | undefined;
@@ -41,6 +43,8 @@ interface ComboboxOption<T> {
 }
 
 const BaseSelect = <T, IsClearable extends boolean = false>({
+    ariaLabel,
+    defaultOpen = false,
     placeholder,
     selectedValue,
     onSelected,
@@ -58,7 +62,7 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
 }: BaseSelectProps<T, IsClearable>) => {
     const { t } = useTranslation();
     const { contains } = useFilter({ sensitivity: "base" });
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(defaultOpen && !isDisabled);
     const [searchQuery, setSearchQuery] = useState("");
     const [autoFlip, setAutoFlip] = useState(true);
     const controlRef = useRef<HTMLDivElement | null>(null);
@@ -127,6 +131,9 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
     };
 
     const selectedOptionValue = selectedItem ? String(valueSelector(selectedItem)) : "";
+    const defaultHighlightedValue = defaultOpen
+        ? (visibleOptions.find((option) => option.value === selectedOptionValue) ?? visibleOptions[0])?.value
+        : undefined;
     const selectedValues = useMemo(
         () => (selectedOptionValue ? [selectedOptionValue] : []),
         [selectedOptionValue]
@@ -150,6 +157,7 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
         <Combobox.Root
             collection={comboboxCollection}
             value={selectedValues}
+            defaultHighlightedValue={defaultHighlightedValue}
             inputValue={inputValue}
             open={isOpen}
             disabled={isDisabled}
@@ -194,6 +202,8 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
                     </Box>
                 )}
                 <Combobox.Input
+                    aria-label={ariaLabel}
+                    autoFocus={defaultOpen}
                     placeholder={placeholder ?? ""}
                     readOnly={!isSearchable}
                     pl={!isOpen && selectedItem && iconSelector ? 9 : undefined}
@@ -214,44 +224,46 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
                 </Combobox.IndicatorGroup>
             </Combobox.Control>
 
-            <Portal>
-                <Combobox.Positioner zIndex="popover">
-                    <Combobox.Content
-                        backgroundColor="background_primary"
-                        borderColor="border_primary"
-                        borderWidth="1px"
-                        borderRadius="md"
-                        boxShadow="lg"
-                        maxH={snappedMaxHeight}
-                        overflowY="auto"
-                        py={`${MENU_VERTICAL_PADDING / 2}px`}
-                    >
-                        <Combobox.Empty px={3} py={2} color="text_secondary" fontSize="sm">
-                            {t("dashboard_empty")}
-                        </Combobox.Empty>
-                        {comboboxCollection.items.map((option) => (
-                            <Combobox.Item
-                                key={option.value}
-                                item={option}
-                                minH={`${OPTION_ROW_HEIGHT}px`}
-                                px={3}
-                                cursor="pointer"
-                                color="text_primary"
-                                _highlighted={{ backgroundColor: "background_secondary" }}
-                                _selected={{
-                                    backgroundColor: "action_primary",
-                                    color: "white",
-                                }}
-                            >
-                                <HStack gap={2} minW={0} w="100%">
-                                    {iconSelector?.(option.item)}
-                                    <Combobox.ItemText truncate>{option.label}</Combobox.ItemText>
-                                </HStack>
-                            </Combobox.Item>
-                        ))}
-                    </Combobox.Content>
-                </Combobox.Positioner>
-            </Portal>
+            {isOpen && (
+                <Portal>
+                    <Combobox.Positioner zIndex="popover">
+                        <Combobox.Content
+                            backgroundColor="background_primary"
+                            borderColor="border_primary"
+                            borderWidth="1px"
+                            borderRadius="md"
+                            boxShadow="lg"
+                            maxH={snappedMaxHeight}
+                            overflowY="auto"
+                            py={`${MENU_VERTICAL_PADDING / 2}px`}
+                        >
+                            <Combobox.Empty px={3} py={2} color="text_secondary" fontSize="sm">
+                                {t("dashboard_empty")}
+                            </Combobox.Empty>
+                            {comboboxCollection.items.map((option) => (
+                                <Combobox.Item
+                                    key={option.value}
+                                    item={option}
+                                    minH={`${OPTION_ROW_HEIGHT}px`}
+                                    px={3}
+                                    cursor="pointer"
+                                    color="text_primary"
+                                    _highlighted={{ backgroundColor: "background_secondary" }}
+                                    _selected={{
+                                        backgroundColor: "action_primary",
+                                        color: "white",
+                                    }}
+                                >
+                                    <HStack gap={2} minW={0} w="100%">
+                                        {iconSelector?.(option.item)}
+                                        <Combobox.ItemText truncate>{option.label}</Combobox.ItemText>
+                                    </HStack>
+                                </Combobox.Item>
+                            ))}
+                        </Combobox.Content>
+                    </Combobox.Positioner>
+                </Portal>
+            )}
         </Combobox.Root>
     );
 };

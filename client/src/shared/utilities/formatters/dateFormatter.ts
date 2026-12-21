@@ -3,6 +3,8 @@ import { ChartPeriod } from "@/models/common/ChartPeriod";
 
 export { ChartPeriod };
 
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
 export const formatTime = (date: Date, format: i18n) => {
 	return new Intl.DateTimeFormat(format.language, {
 		hour: "2-digit",
@@ -30,11 +32,18 @@ export const formatDateTimeWithSeconds = (date: Date, format: i18n, showYear: bo
 };
 
 export const formatDate = (date: Date, format: i18n, showYear: boolean = true,) => {
-	return new Intl.DateTimeFormat(format.language, {
-		year: showYear ? "numeric" : undefined,
-		month: "long",
-		day: "numeric"
-	}).format(date);
+	const formatterKey = `${format.language}:${showYear}`;
+	let formatter = dateFormatters.get(formatterKey);
+	if (!formatter) {
+		formatter = new Intl.DateTimeFormat(format.language, {
+			year: showYear ? "numeric" : undefined,
+			month: "long",
+			day: "numeric"
+		});
+		dateFormatters.set(formatterKey, formatter);
+	}
+
+	return formatter.format(date);
 };
 
 export const formatDateTime = (date: Date, format: i18n, showYear: boolean = true) => {

@@ -14,6 +14,7 @@ export interface MoneyInputProps<T extends FieldValues>
     decimalScale?: number;
     allowNegative?: boolean;
     disabled?: boolean;
+    onNumberValueChange?: (value: number) => void;
 }
 
 export const MoneyInput = <T extends FieldValues>({
@@ -25,6 +26,7 @@ export const MoneyInput = <T extends FieldValues>({
     decimalScale = 2,
     allowNegative = false,
     disabled = false,
+    onNumberValueChange,
     ...rest
 }: MoneyInputProps<T>) => {
     const { t } = useTranslation();
@@ -45,8 +47,10 @@ export const MoneyInput = <T extends FieldValues>({
                                 customInput={Input}
                                 getInputRef={ref}
                                 value={inputValue}
-                                onValueChange={(values) => {
-                                    onChange(values.floatValue ?? 0);
+                                onValueChange={(values, sourceInfo) => {
+                                    const nextValue = values.floatValue ?? 0;
+                                    onChange(nextValue);
+                                    if (sourceInfo.source === 'event') onNumberValueChange?.(nextValue);
                                 }}
                                 onBlur={onBlur}
                                 thousandSeparator=" "

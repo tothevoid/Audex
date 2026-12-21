@@ -88,6 +88,7 @@ export interface OutOfPeriodItem {
 
 export interface TransactionTableGridProps {
     transactions: TransactionEntity[];
+    periodKey: string;
     selectedAccountId?: string;
     selectedCategoryId?: string;
     onCommitDiff: (diff: EditableGridDiff<TransactionEntity>) => Promise<void>;

@@ -1,5 +1,3 @@
-import "./TransactionsPage.scss";
-
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Grid, GridItem } from '@chakra-ui/react';
 import TransactionSummaryHeader from './components/TransactionSummaryHeader/TransactionSummaryHeader';
@@ -99,6 +97,7 @@ const TransactionsPage: React.FC = () => {
 
     const onPageSwitched = useCallback((month: number | null, year: number) => {
         setParams((previousParams) => ({ ...previousParams, month, year }));
+        window.scrollTo({ top: 0 });
     }, [setParams]);
 
     const onShowSystemSwitched = useCallback((showSystem: boolean) => {
@@ -240,7 +239,7 @@ const TransactionsPage: React.FC = () => {
 
             {/* Split Layout: Interactive View (Cards or Spreadsheet Grid) + Collapsible Analytics Sidebar */}
             <Grid
-                templateColumns={isAnalyticsOpen ? { base: '1fr', xl: '7fr 3fr' } : '1fr'}
+                templateColumns={isAnalyticsOpen ? { base: 'minmax(0, 1fr)', xl: 'minmax(0, 1fr) clamp(16rem, 20vw, 19rem)' } : 'minmax(0, 1fr)'}
                 gap={6}
                 alignItems="start"
             >
@@ -273,6 +272,7 @@ const TransactionsPage: React.FC = () => {
                     {viewDisplayMode === 'table' && (
                         <TransactionTableGrid
                             transactions={filteredTransactions}
+                            periodKey={`${params.year}-${params.month ?? 'year'}`}
                             selectedAccountId={selectedAccountId}
                             selectedCategoryId={selectedCategoryId}
                             onCommitDiff={handleCommitTableDiff}

@@ -118,7 +118,7 @@ const TransactionStats: React.FC<TransactionStatsProps> = ({
             </Text>
 
             <Box
-                p={5}
+                p={{ base: 5, xl: 4 }}
                 borderRadius="xl"
                 backgroundColor="background_primary"
                 borderColor="border_primary"
@@ -220,14 +220,14 @@ const TransactionStats: React.FC<TransactionStatsProps> = ({
                                         _hover={{ bg: isSelected ? 'status_info_bg' : 'background_secondary', cursor: 'pointer' }}
                                         onClick={() => handleItemClick(item.id)}
                                     >
-                                        <Flex justify="space-between" align="center" mb={1}>
-                                            <Flex align="center" gap={2}>
-                                                <Box w={3} h={3} borderRadius="full" bg={item.color} />
-                                                <Text fontSize="xs" fontWeight={isSelected ? 700 : 600} color="text_primary">
+                                        <Flex justify="space-between" align="center" gap={2} mb={1}>
+                                            <Flex align="center" gap={2} minW={0}>
+                                                <Box w={3} h={3} flexShrink={0} borderRadius="full" bg={item.color} />
+                                                <Text fontSize="xs" fontWeight={isSelected ? 700 : 600} color="text_primary" truncate title={item.name}>
                                                     {item.name}
                                                 </Text>
                                             </Flex>
-                                            <Flex align="center" gap={2}>
+                                            <Flex align="center" gap={2} flexShrink={0} whiteSpace="nowrap">
                                                 <Text fontSize="2xs" color="text_secondary">
                                                     {percent.toFixed(1)}%
                                                 </Text>

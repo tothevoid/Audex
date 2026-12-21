@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Box, Flex, Image } from '@chakra-ui/react';
+import { Flex, Image } from '@chakra-ui/react';
 import { LuImage } from 'react-icons/lu';
 import { Nullable } from '@/shared/utilities/nullable';
 
@@ -39,8 +39,17 @@ export const StoredIcon: React.FC<StoredIconProps> = ({
     color = 'text_primary',
     border
 }) => {
-    const [failedSrc, setFailedSrc] = useState<string | null>(null);
-    const hasError = Boolean(src && failedSrc === src);
+    const [imageState, setImageState] = useState<{
+        source: typeof src;
+        status: 'loading' | 'loaded' | 'failed';
+    }>({ source: src, status: 'loading' });
+
+    if (imageState.source !== src) {
+        setImageState({ source: src, status: 'loading' });
+    }
+
+    const isImageLoaded = Boolean(src && imageState.source === src && imageState.status === 'loaded');
+    const hasImageFailed = imageState.source === src && imageState.status === 'failed';
 
     const { dimensionStyle, iconPixelSize, roundedStyle } = useMemo(() => {
         if (typeof size === 'number') {
@@ -62,36 +71,14 @@ export const StoredIcon: React.FC<StoredIconProps> = ({
         };
     }, [size, shape]);
 
-    const renderFallback = () => {
-        return (
-            <Flex
-                align="center"
-                justify="center"
-                {...dimensionStyle}
-                borderRadius={roundedStyle}
-                bg={bg}
-                color={color}
-                border={border}
-                overflow="hidden"
-                title={title ?? alt}
-                flexShrink={0}
-            >
-                {fallbackIcon ?? <LuImage size={iconPixelSize} color="var(--chakra-colors-text_secondary)" />}
-            </Flex>
-        );
-    };
-
-    if (!src || hasError) {
-        return renderFallback();
-    }
-
     return (
-        <Box
+        <Flex
             position="relative"
             {...dimensionStyle}
             borderRadius={roundedStyle}
             overflow="hidden"
             bg={bg}
+            color={color}
             border={border}
             title={title ?? alt}
             flexShrink={0}
@@ -99,20 +86,23 @@ export const StoredIcon: React.FC<StoredIconProps> = ({
             alignItems="center"
             justifyContent="center"
         >
-            <Image
-                src={src}
-                alt={alt ?? 'icon'}
-                fit={objectFit}
-                w="100%"
-                h="100%"
-                borderRadius={roundedStyle}
-                onError={() => {
-                    if (src) {
-                        setFailedSrc(src);
-                    }
-                }}
-            />
-        </Box>
+            {!isImageLoaded && (fallbackIcon ?? <LuImage size={iconPixelSize} color="var(--chakra-colors-text_secondary)" />)}
+            {src && !hasImageFailed && (
+                <Image
+                    key={src}
+                    src={src}
+                    alt={alt ?? 'icon'}
+                    fit={objectFit}
+                    position="absolute"
+                    inset={0}
+                    w="100%"
+                    h="100%"
+                    visibility={isImageLoaded ? 'visible' : 'hidden'}
+                    onLoad={() => setImageState({ source: src, status: 'loaded' })}
+                    onError={() => setImageState({ source: src, status: 'failed' })}
+                />
+            )}
+        </Flex>
     );
 };
 
