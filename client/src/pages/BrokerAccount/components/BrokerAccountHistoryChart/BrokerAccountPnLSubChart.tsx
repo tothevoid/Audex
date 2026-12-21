@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useId } from "react";
 import { Box, HStack, Text } from "@chakra-ui/react";
 import {
     ResponsiveContainer,
@@ -11,6 +11,7 @@ import {
     ReferenceLine,
 } from "recharts";
 import { useTranslation } from "react-i18next";
+import { ZeroSplitGradients } from "@/shared/components/ZeroSplitGradients";
 import { BrokerAccountPortfolioTimelinePointEntity } from "@/models/brokers/BrokerAccountPortfolioTimelinePointEntity";
 import { formatMoneyByCurrencyCulture } from "@/shared/utilities/formatters/moneyFormatter";
 import { formatChartAxisDate } from "@/shared/utilities/formatters/dateFormatter";
@@ -34,39 +35,7 @@ export const BrokerAccountPnLSubChart: React.FC<Props> = ({
     onPointClick,
 }) => {
     const { t, i18n } = useTranslation();
-
-    const pnlDomain = useMemo<[number, number]>(() => {
-        if (!data || data.length === 0) {
-            return [0, 0];
-        }
-        const values = data.map((point) => point.profitAndLoss);
-        const maxValue = Math.max(...values);
-        const minValue = Math.min(...values);
-
-        const range = Math.max(maxValue - minValue, 1);
-        const padding = range * 0.12;
-
-        const domainMin = Math.floor(
-            minValue < 0 ? minValue - padding : Math.min(0, minValue - padding)
-        );
-        const domainMax = Math.ceil(
-            maxValue > 0 ? maxValue + padding : Math.max(0, maxValue + padding)
-        );
-
-        return [domainMin, domainMax];
-    }, [data]);
-
-    const pnlGradientOffset = useMemo(() => {
-        const [domainMin, domainMax] = pnlDomain;
-        if (domainMax <= 0) {
-            return 0;
-        }
-        if (domainMin >= 0) {
-            return 1;
-        }
-
-        return domainMax / (domainMax - domainMin);
-    }, [pnlDomain]);
+    const gradientId = useId();
 
     return (
         <Box width="100%">
@@ -102,67 +71,16 @@ export const BrokerAccountPnLSubChart: React.FC<Props> = ({
                             handleChartPointClick(event, data, onPointClick)
                         }
                     >
-                        <defs>
-                            <linearGradient
-                                id="profitAndLossSplit"
-                                x1="0"
-                                y1="0"
-                                x2="0"
-                                y2="1"
-                            >
-                                <stop
-                                    offset={0}
-                                    stopColor="var(--chakra-colors-gain)"
-                                    stopOpacity={0.35}
-                                />
-                                <stop
-                                    offset={pnlGradientOffset}
-                                    stopColor="var(--chakra-colors-gain)"
-                                    stopOpacity={0.05}
-                                />
-                                <stop
-                                    offset={pnlGradientOffset}
-                                    stopColor="var(--chakra-colors-loss)"
-                                    stopOpacity={0.05}
-                                />
-                                <stop
-                                    offset={1}
-                                    stopColor="var(--chakra-colors-loss)"
-                                    stopOpacity={0.35}
-                                />
-                            </linearGradient>
-                            <linearGradient
-                                id="profitAndLossStroke"
-                                x1="0"
-                                y1="0"
-                                x2="0"
-                                y2="1"
-                            >
-                                <stop
-                                    offset={0}
-                                    stopColor="var(--chakra-colors-gain)"
-                                />
-                                <stop
-                                    offset={pnlGradientOffset}
-                                    stopColor="var(--chakra-colors-gain)"
-                                />
-                                <stop
-                                    offset={pnlGradientOffset}
-                                    stopColor="var(--chakra-colors-loss)"
-                                />
-                                <stop
-                                    offset={1}
-                                    stopColor="var(--chakra-colors-loss)"
-                                />
-                            </linearGradient>
-                        </defs>
+                        <ZeroSplitGradients gradientId={gradientId} />
                         <CartesianGrid
                             strokeDasharray="3 3"
                             stroke="var(--chakra-colors-border_primary)"
                             vertical={false}
+                            syncWithTicks
                         />
                         <ReferenceLine
                             y={0}
+                            ifOverflow="extendDomain"
                             stroke="var(--chakra-colors-border_primary)"
                             strokeDasharray="3 3"
                         />
@@ -187,7 +105,11 @@ export const BrokerAccountPnLSubChart: React.FC<Props> = ({
                             }}
                         />
                         <YAxis
-                            domain={pnlDomain}
+                            domain={["auto", "auto"]}
+                            niceTicks="adaptive"
+                            tickCount={6}
+                            interval={0}
+                            padding={{ top: 8, bottom: 8 }}
                             stroke="var(--chakra-colors-text_secondary)"
                             fontSize={10}
                             tickLine={false}
@@ -198,7 +120,7 @@ export const BrokerAccountPnLSubChart: React.FC<Props> = ({
                                 formatMoneyByCurrencyCulture(
                                     numericValue,
                                     currencyName,
-                                    0
+                                    numericValue.toString().split(".")[1]?.length ?? 0
                                 )
                             }
                             width={105}
@@ -214,10 +136,10 @@ export const BrokerAccountPnLSubChart: React.FC<Props> = ({
                         <Area
                             type="monotone"
                             dataKey="profitAndLoss"
-                            stroke="url(#profitAndLossStroke)"
+                            stroke={`url(#${gradientId}-stroke)`}
                             strokeWidth={1.5}
                             fillOpacity={1}
-                            fill="url(#profitAndLossSplit)"
+                            fill={`url(#${gradientId}-fill)`}
                         />
                     </AreaChart>
                 </ResponsiveContainer>
