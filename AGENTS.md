@@ -101,3 +101,9 @@ Core engineering standards, Git policies, search rules, and verification workflo
   - Do NOT paste raw diffs in chat; the subagent directly inspects `git diff -- <file>` using its conversational memory.
   - This preserves subagent conversation context, avoids cold starts, and prevents redundant re-inspection.
 - **User Confirmation for Test Suites**: Once builds succeed, ask the user before requesting long test suites (`Tests: all`), unless explicitly requested upfront.
+
+## Audex incremental development
+
+For feature work in the main chat use [.agents/skills/audex-orchestrator/SKILL.md](.agents/skills/audex-orchestrator/SKILL.md). Delegate analysis, implementation, documentation and independent checks to isolated subagents with minimal context. Workers perform only their assigned role without further delegation. In Codex use available spawn and follow-up tools with the referenced role files, including [audex-docs](../Audex.Docs/.agents/agents/audex-docs.md).
+
+Use sibling Audex.Docs/specs/<feature>/tasks.md for state. Require plan and task approval. One reviewable increment at a time (100 production lines, 5 files, tests and generated output reported separately). Batch only by explicit IDs. Stop at unchecked REVIEW until human acceptance. Never auto-run Bugs & Improvements or bulk implementation. Acceptance does not authorize Git operations.
