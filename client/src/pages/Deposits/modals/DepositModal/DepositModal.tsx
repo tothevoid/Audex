@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useCurrencies } from "@/shared/hooks/queries/useCurrencies";
 import { useBanks } from "@/shared/hooks/queries/useBanks";
 import { DepositEntity } from '@/models/deposits/DepositEntity';
+import AccountIcon from '@/shared/components/AccountIcon/AccountIcon';
 import CollectionSelect from '@/shared/components/CollectionSelect/CollectionSelect';
 import DateSelect from '@/shared/components/DateSelect/DateSelect';
 import BaseFormModal from '@/shared/modals/BaseFormModal/BaseFormModal';
@@ -78,7 +79,8 @@ const DepositModal: React.FC<ModalProps> = ({
 			<CollectionSelect name="bank" control={control} placeholder="Select bank"
 				collection={banks}
 				labelSelector={(bank => bank.name)}
-				valueSelector={(bank => bank.id)} />
+				valueSelector={(bank => bank.id)}
+				iconSelector={(bank) => <AccountIcon account={{ bank }} size={20} />} />
 			<Field.ErrorText>{errors.bank?.message}</Field.ErrorText>
 		</Field.Root>
 		<Field.Root invalid={!!errors.percentage} mt={4}>
