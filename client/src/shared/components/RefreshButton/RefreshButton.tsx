@@ -2,7 +2,6 @@ import React from "react";
 import { HStack, Icon, Text } from "@chakra-ui/react";
 import { MdRefresh } from "react-icons/md";
 import { BsClockHistory } from "react-icons/bs";
-import "./RefreshButton.scss";
 
 interface Props {
     title?: string;
@@ -55,7 +54,7 @@ const RefreshButton: React.FC<Props> = ({
             <Icon
                 className="refresh-icon"
                 transition="transform 0.3s ease"
-                animation={isRefreshing ? "loading-spin 1.5s linear infinite" : "none"}
+                animation={isRefreshing ? "spin 1.5s linear infinite" : "none"}
                 color="action_primary"
             >
                 <MdRefresh size={16} />

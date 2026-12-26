@@ -2,7 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { ResponsiveGridLayout, useContainerWidth, EventCallback, Layout } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
-import "./DashboardGrid.scss";
+import "./DashboardGrid.css";
 import { MdDashboardCustomize } from "react-icons/md";
 import { normalizeWidgetGrid, WidgetConfig } from "@/models/dashboard/WidgetEntity";
 import Placeholder from "@/shared/components/Placeholder/Placeholder";
