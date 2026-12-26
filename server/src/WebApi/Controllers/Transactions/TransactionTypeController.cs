@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Audex.Application.DTO.Transactions;
+using Audex.WebApi.Extensions;
 using Audex.WebApi.Mappings;
 using Audex.WebApi.Models.Transactions;
 using Microsoft.AspNetCore.Authorization;
@@ -59,16 +60,10 @@ namespace Audex.WebApi.Controllers.Transactions
 
         [HttpGet("Icon")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetTransactionTypeIcon(string iconKey)
+        public async Task<IActionResult> GetTransactionTypeIconAsync(string iconKey)
         {
-            var file = await _transactionTypeService.GetIconStreamAsync(iconKey);
-            if (file == null)
-            {
-                return NotFound();
-            }
-
-            Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-            return File(file.Stream, file.ContentType);
+            var icon = await _transactionTypeService.GetIconStreamAsync(iconKey);
+            return this.StoredIcon(icon);
         }
     }
 }

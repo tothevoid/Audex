@@ -7,6 +7,7 @@ using System.Text.Json;
 using Audex.Application.DTO.Common;
 using Audex.Application.DTO.Securities;
 using Audex.Application.Interfaces.Securities;
+using Audex.WebApi.Extensions;
 using Audex.WebApi.Mappings;
 using Audex.WebApi.Models.Securities;
 using Microsoft.AspNetCore.Http;
@@ -53,16 +54,10 @@ namespace Audex.WebApi.Controllers.Securities
 
         [HttpGet("Icon")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetSecurityIcon(string iconKey)
+        public async Task<IActionResult> GetSecurityIconAsync(string iconKey)
         {
-            var file = await _securityService.GetIconStreamAsync(iconKey);
-            if (file == null)
-            {
-                return NotFound();
-            }
-
-            Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-            return File(file.Stream, file.ContentType);
+            var icon = await _securityService.GetIconStreamAsync(iconKey);
+            return this.StoredIcon(icon);
         }
 
         [HttpGet(nameof(GetTickerHistory))]

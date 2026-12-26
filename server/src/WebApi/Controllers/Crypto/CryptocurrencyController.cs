@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Audex.Application.DTO.Crypto;
 using Audex.Application.Interfaces.Crypto;
+using Audex.WebApi.Extensions;
 using Audex.WebApi.Mappings;
 using Audex.WebApi.Models.Crypto;
 using System;
@@ -59,16 +60,10 @@ namespace Audex.WebApi.Controllers.Crypto
 
         [HttpGet("Icon")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetCryptocurrencyIcon(string iconKey)
+        public async Task<IActionResult> GetCryptocurrencyIconAsync(string iconKey)
         {
-            var file = await _cryptocurrencyService.GetIconStreamAsync(iconKey);
-            if (file == null)
-            {
-                return NotFound();
-            }
-
-            Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-            return File(file.Stream, file.ContentType);
+            var icon = await _cryptocurrencyService.GetIconStreamAsync(iconKey);
+            return this.StoredIcon(icon);
         }
     }
 }

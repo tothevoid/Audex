@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Audex.Application.DTO.Banks;
 using Audex.Application.Interfaces.Banks;
+using Audex.WebApi.Extensions;
 using Audex.WebApi.Mappings;
 using Audex.WebApi.Models.Banks;
 using Audex.WebApi.Models.Transactions;
@@ -67,16 +68,10 @@ namespace Audex.WebApi.Controllers.Banks
 
         [HttpGet("Icon")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetBankIcon(string iconKey)
+        public async Task<IActionResult> GetBankIconAsync(string iconKey)
         {
-            var file = await _bankService.GetIconStreamAsync(iconKey);
-            if (file == null)
-            {
-                return NotFound();
-            }
-
-            Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-            return File(file.Stream, file.ContentType);
+            var icon = await _bankService.GetIconStreamAsync(iconKey);
+            return this.StoredIcon(icon);
         }
     }
 }
