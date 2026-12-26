@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Net;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -108,6 +110,57 @@ namespace InfrastructureManager.Application.Tests.Services
             // Assert
             await _minio.Received(1).MakeBucketAsync(Arg.Any<MakeBucketArgs>(), Arg.Any<CancellationToken>());
             await _minio.Received(1).PutObjectAsync(Arg.Any<PutObjectArgs>(), Arg.Any<CancellationToken>());
+        }
+
+        [Fact]
+        public async Task RestoreObjectsFromArchiveAsync_Should_Restore_Saved_Content_Type_For_Extensionless_Objects()
+        {
+            const string iconContent = """<svg xmlns="http://www.w3.org/2000/svg"/>""";
+            using var archiveStream = new MemoryStream();
+            using (var zip = new ZipArchive(archiveStream, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                using (var writer = new StreamWriter(zip.CreateEntry("s3/transaction-type/transaction-icon").Open()))
+                {
+                    writer.Write(iconContent);
+                }
+
+                using var metadataWriter = new StreamWriter(zip.CreateEntry("s3-content-types.json").Open());
+                metadataWriter.Write("""{"s3/transaction-type/transaction-icon":"image/svg+xml"}""");
+            }
+            archiveStream.Position = 0;
+            using var backup = new ZipArchive(archiveStream, ZipArchiveMode.Read);
+            using var handler = new RestoreRequestHandler();
+            using var httpClient = new HttpClient(handler);
+            using var minio = new MinioClient()
+                .WithEndpoint("localhost:9000")
+                .WithCredentials("test-access-key", "test-secret-key")
+                .WithRegion("us-east-1")
+                .WithHttpClient(httpClient)
+                .Build();
+            var service = new S3BackupService(minio, NullLogger<S3BackupService>.Instance);
+
+            await service.RestoreObjectsFromArchiveAsync(backup, CancellationToken.None);
+
+            handler.UploadContentType.Should().Be("image/svg+xml");
+            handler.UploadBody.Should().Be(iconContent);
+        }
+
+        private sealed class RestoreRequestHandler : HttpMessageHandler
+        {
+            public string? UploadContentType { get; private set; }
+            public string? UploadBody { get; private set; }
+
+            protected override async Task<HttpResponseMessage> SendAsync(
+                HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                if (request.Method == HttpMethod.Put && request.Content != null)
+                {
+                    UploadContentType = request.Content.Headers.ContentType?.MediaType;
+                    UploadBody = await request.Content.ReadAsStringAsync(cancellationToken);
+                }
+
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("") };
+            }
         }
     }
 }

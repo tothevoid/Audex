@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Net.Http.Headers;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.StaticFiles;
@@ -16,6 +18,8 @@ namespace InfrastructureManager.Application.Services
 {
     public class S3BackupService : IS3BackupService
     {
+        private const string ContentTypesEntryName = "s3-content-types.json";
+        private const string BinaryContentType = "application/octet-stream";
         private readonly IMinioClient _minio;
         private readonly ILogger<S3BackupService> _logger;
 
@@ -39,6 +43,7 @@ namespace InfrastructureManager.Application.Services
         {
             var totalCount = 0;
             var includedBuckets = new List<string>();
+            var contentTypes = new Dictionary<string, string>(StringComparer.Ordinal);
 
             try
             {
@@ -77,7 +82,11 @@ namespace InfrastructureManager.Application.Services
                                 .WithObject(item.Key)
                                 .WithCallbackStream(stream => stream.CopyTo(entryStream));
 
-                            await _minio.GetObjectAsync(getArgs, cancellationToken);
+                            var objectStat = await _minio.GetObjectAsync(getArgs, cancellationToken);
+                            if (!string.IsNullOrWhiteSpace(objectStat.ContentType))
+                            {
+                                contentTypes[entryName] = objectStat.ContentType;
+                            }
                         }
 
                         bucketObjectsCount++;
@@ -85,6 +94,13 @@ namespace InfrastructureManager.Application.Services
                     }
 
                     _logger.LogInformation("Finished S3 bucket '{BucketName}': exported {Count} objects.", bucket.Name, bucketObjectsCount);
+                }
+
+                if (contentTypes.Count > 0)
+                {
+                    var contentTypesEntry = zip.CreateEntry(ContentTypesEntryName, CompressionLevel.Optimal);
+                    using var contentTypesStream = contentTypesEntry.Open();
+                    await JsonSerializer.SerializeAsync(contentTypesStream, contentTypes, cancellationToken: cancellationToken);
                 }
             }
             catch (Exception ex)
@@ -105,6 +121,7 @@ namespace InfrastructureManager.Application.Services
             CancellationToken cancellationToken = default)
         {
             var restoredBuckets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var contentTypes = await ReadContentTypesAsync(zip, cancellationToken);
 
             foreach (var entry in zip.Entries)
             {
@@ -140,7 +157,8 @@ namespace InfrastructureManager.Application.Services
                 await entryStream.CopyToAsync(memoryStream, cancellationToken);
                 memoryStream.Position = 0;
 
-                var contentType = GetContentType(objectKey);
+                contentTypes.TryGetValue(entry.FullName, out var savedContentType);
+                var contentType = GetContentType(objectKey, savedContentType);
 
                 await _minio.PutObjectAsync(new PutObjectArgs()
                     .WithBucket(bucketName)
@@ -155,11 +173,38 @@ namespace InfrastructureManager.Application.Services
 
         private static readonly FileExtensionContentTypeProvider ContentTypeProvider = new();
 
-        private static string GetContentType(string key)
+        private async Task<Dictionary<string, string>> ReadContentTypesAsync(
+            ZipArchive zip, CancellationToken cancellationToken)
         {
-            return ContentTypeProvider.TryGetContentType(key, out var contentType)
-                ? contentType
-                : "application/octet-stream";
+            var entry = zip.GetEntry(ContentTypesEntryName);
+            if (entry == null)
+            {
+                return [];
+            }
+
+            try
+            {
+                using var stream = entry.Open();
+                return await JsonSerializer.DeserializeAsync<Dictionary<string, string>>(
+                    stream, cancellationToken: cancellationToken) ?? [];
+            }
+            catch (Exception exception) when (exception is JsonException or InvalidDataException)
+            {
+                _logger.LogWarning(exception, "Ignoring invalid {EntryName} in backup archive.", ContentTypesEntryName);
+                return [];
+            }
+        }
+
+        private static string GetContentType(string objectKey, string? savedContentType)
+        {
+            if (MediaTypeHeaderValue.TryParse(savedContentType, out var savedMediaType))
+            {
+                return savedMediaType.ToString();
+            }
+
+            return ContentTypeProvider.TryGetContentType(objectKey, out var extensionContentType)
+                ? extensionContentType
+                : BinaryContentType;
         }
     }
 }
