@@ -87,6 +87,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             locale={i18n.language}
             format={format}
             inline={inline}
+            fixedWeeks
             closeOnSelect={!inline}
             openOnClick={!inline}
             disabled={disabled}
