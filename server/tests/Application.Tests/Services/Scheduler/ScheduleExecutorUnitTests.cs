@@ -53,6 +53,12 @@ namespace Audex.Application.Tests.Services.Scheduler
 
             public Task DeleteAsync(Guid id) => Task.CompletedTask;
 
+            public Task DeleteAllAsync()
+            {
+                Items.Clear();
+                return Task.CompletedTask;
+            }
+
             public Task<TEntity> GetByIdAsync(Guid id, Func<IQueryable<TEntity>, IQueryable<TEntity>>? include = null, bool disableTracking = true) =>
                 Task.FromResult<TEntity>(null!);
 
