@@ -14,6 +14,7 @@ using Audex.WebApi.BackgroundServices;
 using Audex.WebApi.Extensions;
 using Audex.WebApi.Middlewares;
 using TickerQ.DependencyInjection;
+using WebApiDependenciesInjection = Audex.WebApi.Extensions.DependenciesInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -57,8 +58,6 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
-app.MapHub<ServerMessagesHub>("/messages");
-
 app.Map("/Error", (HttpContext context) =>
 {
     return Results.Problem("Something went wrong");
@@ -78,6 +77,7 @@ app.UseMiddleware<UserCultureMiddleware>();
 app.UseAudexRequestLogging();
 
 app.MapControllers();
+app.MapHub<ServerMessagesHub>(WebApiDependenciesInjection.MessagesHubPath).RequireAuthorization();
 app.UseTickerQ();
 
 try

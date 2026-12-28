@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -9,7 +10,6 @@ using Serilog.Events;
 using Serilog.Formatting.Compact;
 using Audex.WebApi.Constants;
 using Audex.WebApi.Formatters;
-using Audex.WebApi.Middlewares;
 
 namespace Audex.WebApi.Extensions
 {
@@ -69,6 +69,7 @@ namespace Audex.WebApi.Extensions
             return application.UseSerilogRequestLogging(options =>
             {
                 options.MessageTemplate = LogPropertyConstants.RequestLoggingMessageTemplate;
+                options.IncludeQueryInRequestPath = false;
                 options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
                 {
                     var requestId = httpContext.Items.TryGetValue(LogPropertyConstants.RequestId, out var itemValue)
@@ -79,9 +80,10 @@ namespace Audex.WebApi.Extensions
                     diagnosticContext.Set(LogPropertyConstants.ClientIp, httpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty);
                     diagnosticContext.Set(LogPropertyConstants.UserAgent, httpContext.Request.Headers.UserAgent.ToString());
 
-                    if (httpContext.Request.QueryString.HasValue)
+                    var queryString = GetLoggableQueryString(httpContext.Request);
+                    if (queryString.HasValue)
                     {
-                        diagnosticContext.Set(LogPropertyConstants.QueryString, httpContext.Request.QueryString.Value);
+                        diagnosticContext.Set(LogPropertyConstants.QueryString, queryString.Value);
                     }
 
                     if (httpContext.User.Identity?.IsAuthenticated == true)
@@ -94,6 +96,17 @@ namespace Audex.WebApi.Extensions
                     }
                 };
             });
+        }
+
+        private static QueryString GetLoggableQueryString(HttpRequest request)
+        {
+            if (!request.QueryString.HasValue || !request.Query.ContainsKey(DependenciesInjection.AccessTokenQueryParameter))
+            {
+                return request.QueryString;
+            }
+
+            return QueryString.Create(request.Query.Where(parameter =>
+                !string.Equals(parameter.Key, DependenciesInjection.AccessTokenQueryParameter, StringComparison.OrdinalIgnoreCase)));
         }
     }
 }

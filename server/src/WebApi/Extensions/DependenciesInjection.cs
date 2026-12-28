@@ -2,6 +2,7 @@ using System;
 using System.Net.Http;
 using System.Net.Security;
 using System.Text;
+using System.Threading.Tasks;
 using Audex.Application.Extensions;
 using Audex.Infrastructure.Database;
 using Audex.Infrastructure.Interfaces.DatabaseBackup;
@@ -13,12 +14,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Net.Http.Headers;
 using Minio;
 
 namespace Audex.WebApi.Extensions
 {
     public static class DependenciesInjection
     {
+        internal const string MessagesHubPath = "/messages";
+        internal const string AccessTokenQueryParameter = "access_token";
+
         public static IServiceCollection AddMinioConfiguration(this IServiceCollection services, IConfiguration configuration)
         {
             var fileStorageSection = configuration.GetSection("FileStorage");
@@ -118,6 +123,21 @@ namespace Audex.WebApi.Extensions
                         ValidIssuer = issuer,
                         ValidAudience = audience,
                         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret))
+                    };
+
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnMessageReceived = context =>
+                        {
+                            var request = context.Request;
+                            if (string.Equals(request.Path.Value, MessagesHubPath, StringComparison.Ordinal) &&
+                                !request.Headers.ContainsKey(HeaderNames.Authorization))
+                            {
+                                context.Token = request.Query[AccessTokenQueryParameter].ToString();
+                            }
+
+                            return Task.CompletedTask;
+                        }
                     };
                 });
 
