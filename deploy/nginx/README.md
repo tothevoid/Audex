@@ -6,19 +6,18 @@ Reference reverse proxy configurations for deploying the Audex ecosystem via **N
 
 ## Network Topology & Ports
 
-In standard Docker Compose deployments (`.env`), Audex services are mapped to the following host ports:
+The table lists the public HTTPS routes for standard Docker Compose deployments (`.env`). Audex Web API and Infrastructure Manager reach object storage at `files-database:9000` on the Compose network. The S3 API and console have no published host ports or NPM hosts.
 
 | Service | Public Domain | Protocol | Internal Container Port | Host Port (`.env`) | Snippet File |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | **Audex Client** | `audex.home` | HTTP/HTTPS | `client:80` | `3700` (`CLIENT_PORT`) | [`npm/client-advanced.conf`](./npm/client-advanced.conf) |
 | **Audex Web API** | `server.audex.home` | HTTP/HTTPS | `server:5000` | `9200` (`SERVER_PORT`) | [`npm/server-advanced.conf`](./npm/server-advanced.conf) |
-| **MinIO S3 Storage** | `s3.audex.home` | HTTP/HTTPS | `files-database:9000` | `9000` (`MINIO_API_PORT`) | [`npm/minio-s3-advanced.conf`](./npm/minio-s3-advanced.conf) |
 
 ---
 
 ## Proxy Host Setup in NPM
 
-Create **three** Proxy Hosts in the NPM web UI:
+Create **two** Proxy Hosts in the NPM web UI and enable HTTPS on both.
 
 ### 1. Host: `server.audex.home` (Web API & SignalR)
 
@@ -68,27 +67,6 @@ Copy and paste the entire content from [`npm/client-advanced.conf`](./npm/client
 
 ---
 
-### 3. Host: `s3.audex.home` (MinIO S3 Storage API)
-
-#### **Details** Tab:
-* **Domain Names**: `s3.audex.home`
-* **Scheme**: `http`
-* **Forward Hostname / IP**: `<DOCKER_HOST_IP>`
-* **Forward Port**: `9000`
-* **Cache Assets**: ❌ Off
-* **Block Common Exploits**: ❌ Off *(required: exploit filters corrupt base64 S3 requests)*
-* **Websockets Support**: ❌ Off
-
-#### **SSL** Tab:
-* **SSL Certificate**: Select your certificate
-* **Force SSL**: ✅ On
-* **HTTP/2 Support**: ✅ On
-
-#### **Advanced** Tab:
-Copy and paste the entire content from [`npm/minio-s3-advanced.conf`](./npm/minio-s3-advanced.conf):
-* Sets `proxy_set_header Host $http_host;` — critical for AWS Signature V4 authentication.
-* Increases `client_max_body_size` to `500M`.
-* Disables request/response proxy buffering for streaming chunked uploads.
 
 ---
 
@@ -103,5 +81,5 @@ After saving configurations in NPM, verify functionality:
 2. **Backup & Large Payload Operations**:
    * Uploading database backups or broker statements exceeding 1MB must succeed without `413 Payload Too Large`.
    * Backup restore operations running longer than 60 seconds must not terminate with `504 Gateway Timeout`.
-3. **MinIO S3 Object Uploads**:
-   * Uploading account or bank icon images must succeed without `SignatureDoesNotMatch` errors.
+3. **File Storage**
+   * Upload and read back an account or bank icon through Audex.

@@ -1,6 +1,10 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Audex.Application.Interfaces.FileStorage;
+using Audex.Application.Services.FileStorage;
 using Audex.Tests.Shared.Fixtures;
+using Minio.DataModel.Args;
+using Minio.Exceptions;
+using System.Net;
 using System.Text;
 using Xunit;
 
@@ -99,6 +103,69 @@ namespace Audex.Application.Tests.Services.FileStorage
                 Headers = new HeaderDictionary(),
                 ContentType = contentType
             };
+        }
+    }
+
+    [Trait("Category", "S3")]
+    [Trait("Provider", "RustFS")]
+    public class RustFsFileStorageServiceTests(ITestOutputHelper output)
+    {
+        public static bool IsRustFsEnabled => Environment.GetEnvironmentVariable("AUDEX_TEST_RUSTFS") == "1";
+
+        [Fact(Skip = "Set AUDEX_TEST_RUSTFS=1 to use the isolated RustFS endpoint.", SkipUnless = nameof(IsRustFsEnabled))]
+        public async Task StoreSvgOnRustFs_ShouldRequireAuthorizationAndPreserveBytesAndContentTypeAsync()
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+            using var storageClient = ServiceProviderFixture.CreateRustFsClient(out var endpoint);
+            using var httpClient = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
+            var fileStorageService = new FileStorageService(storageClient);
+            var bucketName = $"audex-rustfs-test-{Guid.NewGuid():N}";
+            const string key = "icon";
+            const string contentType = "image/svg+xml";
+            var content = "<svg xmlns=\"http://www.w3.org/2000/svg\"><title>Audex</title></svg>"u8.ToArray();
+            var bucket = new BucketExistsArgs().WithBucket(bucketName);
+            var item = new StatObjectArgs().WithBucket(bucketName).WithObject(key);
+            output.WriteLine($"RustFS endpoint {endpoint.GetLeftPart(UriPartial.Authority)}, test bucket {bucketName}");
+
+            Assert.False(await storageClient.BucketExistsAsync(bucket, cancellationToken));
+
+            try
+            {
+                await fileStorageService.UploadBytesAsync(bucketName, content, key, contentType, cancellationToken);
+                Assert.True(await storageClient.BucketExistsAsync(bucket, cancellationToken));
+                Assert.Equal(contentType, (await storageClient.StatObjectAsync(item, cancellationToken)).ContentType);
+
+                var storedFile = await fileStorageService.GetFileStreamAsync(bucketName, key);
+                Assert.NotNull(storedFile);
+                Assert.Equal(contentType, storedFile.ContentType);
+                await using var storedStream = storedFile.Stream;
+                using var storedContent = new MemoryStream();
+                await storedStream.CopyToAsync(storedContent, cancellationToken);
+                Assert.Equal(content, storedContent.ToArray());
+
+                var signedUri = new Uri(await fileStorageService.GetFileUrlAsync(bucketName, key));
+                Assert.Equal(endpoint.GetLeftPart(UriPartial.Authority), signedUri.GetLeftPart(UriPartial.Authority));
+                using var signedResponse = await httpClient.GetAsync(signedUri, cancellationToken);
+                Assert.Equal(HttpStatusCode.OK, signedResponse.StatusCode);
+                Assert.Equal(contentType, signedResponse.Content.Headers.ContentType?.MediaType);
+                Assert.Equal(content, await signedResponse.Content.ReadAsByteArrayAsync(cancellationToken));
+
+                var unsignedUri = new UriBuilder(signedUri) { Query = string.Empty }.Uri;
+                using var unsignedResponse = await httpClient.GetAsync(unsignedUri, cancellationToken);
+                Assert.Equal(HttpStatusCode.Forbidden, unsignedResponse.StatusCode);
+
+                await fileStorageService.DeleteFileAsync(bucketName, key);
+                await Assert.ThrowsAsync<ObjectNotFoundException>(() => storageClient.StatObjectAsync(item, cancellationToken));
+            }
+            finally
+            {
+                // Clean up the test bucket even if xUnit canceled the test.
+                if (await storageClient.BucketExistsAsync(bucket, CancellationToken.None))
+                {
+                    await fileStorageService.DeleteFileAsync(bucketName, key);
+                    await storageClient.RemoveBucketAsync(new RemoveBucketArgs().WithBucket(bucketName), CancellationToken.None);
+                }
+            }
         }
     }
 }

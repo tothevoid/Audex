@@ -1,4 +1,7 @@
 services:
+  files-database:
+    ports:
+      - "127.0.0.1:${S3_DEV_PORT:-8250}:9000"
   infrastructure_manager:
     ports:
       - ${INFRA_MANAGER_PORT:-5050}:${INFRA_MANAGER_PORT:-5050}

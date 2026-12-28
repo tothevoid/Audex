@@ -23,6 +23,8 @@ namespace Audex.Tests.Shared.Fixtures
 {
     public class ServiceProviderFixture : IAsyncLifetime
     {
+        private const string RustFsConfigurationPrefix = "AUDEX_TEST_RUSTFS_FileStorage__";
+
         private readonly PostgreSqlContainer _postgresContainer = new PostgreSqlBuilder("postgres:17")
             .Build();
 
@@ -107,10 +109,44 @@ namespace Audex.Tests.Shared.Fixtures
 
         public IMinioClient CreateMinioClient()
         {
+            return CreateMinioClient(MinioEndpoint, false, MinioAccessKey, MinioSecretKey);
+        }
+
+        public static IMinioClient CreateRustFsClient(out Uri endpoint)
+        {
+            var endpointAddress = ReadRustFsSetting("Endpoint");
+            if (!bool.TryParse(ReadRustFsSetting("UseSsl"), out var useSsl))
+            {
+                throw new InvalidOperationException($"{RustFsConfigurationPrefix}UseSsl must be true or false.");
+            }
+
+            var scheme = useSsl ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
+            if (!Uri.TryCreate($"{scheme}://{endpointAddress}", UriKind.Absolute, out var configuredEndpoint)
+                || !configuredEndpoint.IsLoopback || configuredEndpoint.IsDefaultPort
+                || !string.Equals(endpointAddress, configuredEndpoint.Authority, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException($"{RustFsConfigurationPrefix}Endpoint must be a loopback host and non-default port, such as 127.0.0.1:19000.");
+            }
+
+            endpoint = configuredEndpoint;
+            return CreateMinioClient(endpoint.Authority, useSsl, ReadRustFsSetting("User"), ReadRustFsSetting("Password"));
+        }
+
+        private static string ReadRustFsSetting(string key)
+        {
+            var name = RustFsConfigurationPrefix + key;
+            var value = Environment.GetEnvironmentVariable(name);
+            return !string.IsNullOrWhiteSpace(value)
+                ? value
+                : throw new InvalidOperationException($"Set {name} for the isolated RustFS test run.");
+        }
+
+        private static IMinioClient CreateMinioClient(string endpoint, bool useSsl, string accessKey, string secretKey)
+        {
             return new MinioClient()
-                .WithEndpoint(MinioEndpoint)
-                .WithSSL(false)
-                .WithCredentials(MinioAccessKey, MinioSecretKey)
+                .WithEndpoint(endpoint)
+                .WithSSL(useSsl)
+                .WithCredentials(accessKey, secretKey)
                 .Build();
         }
 

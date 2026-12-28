@@ -34,23 +34,23 @@ services:
       - postgres_data:/var/lib/postgresql/data
     logging: *logging-infra
   files-database:
-    image: minio/minio
+    image: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
     container_name: ${PROJECT_NAME}_files-database
     restart: always
-    ports:
-      - ${MINIO_API_PORT}:9000
-      - ${MINIO_UI_PORT}:9001
     volumes:
-      - minio_data:/data
+      - rustfs_data:/data
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    command: server /data --console-address ":9001"
+      RUSTFS_ADDRESS: "0.0.0.0:9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ACCESS_KEY: "${S3_ACCESS_KEY:?Set S3_ACCESS_KEY}"
+      RUSTFS_SECRET_KEY: "${S3_SECRET_KEY:?Set S3_SECRET_KEY}"
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--output", "/dev/null", "http://127.0.0.1:9000/health/ready"]
       interval: 5s
-      timeout: 5s
-      retries: 5
+      timeout: 3s
+      retries: 12
+      start_period: 15s
     networks:
       - server-network
     logging: *logging-infra
@@ -62,10 +62,10 @@ services:
       - ASPNETCORE_HTTP_PORTS=${INFRA_MANAGER_PORT:-5050}
       - INFRA_MANAGER_AUTH_KEY=${INFRA_MANAGER_AUTH_KEY:-dev-infra-secret-key-321}
       - DB__ConnectionString=Host=database;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};
-      - FileStorage__Endpoint=files-database
+      - FileStorage__Endpoint=${S3_HOST:-files-database}
       - FileStorage__Port=9000
-      - FileStorage__User=${MINIO_ROOT_USER}
-      - FileStorage__Password=${MINIO_ROOT_PASSWORD}
+      - FileStorage__User=${S3_ACCESS_KEY}
+      - FileStorage__Password=${S3_SECRET_KEY}
       - FileStorage__UseSsl=false
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:${INFRA_MANAGER_PORT:-5050}/health || exit 1"]
@@ -87,19 +87,16 @@ services:
     build: ./server
     container_name: ${PROJECT_NAME}_server
     restart: always
-    extra_hosts:
-      - "${PUBLIC_MINIO_ENDPOINT}:host-gateway"
     ports:
       - ${SERVER_PORT}:5000
     environment:
       - ASPNETCORE_HTTP_PORTS=5000
       - DOTNET_ENVIRONMENT=Release
       - DB__ConnectionString=Host=database;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Pooling=true;MinPoolSize=2;MaxPoolSize=100;Keepalive=30;ConnectionIdleLifetime=300;TcpKeepAlive=true;Application Name=AudexApi;Enlist=false;Timeout=15;Command Timeout=30;
-      - FileStorage__Endpoint=${PUBLIC_MINIO_ENDPOINT}
-      - FileStorage__UseSsl=${MINIO_USE_SSL}
-      - FileStorage__User=${MINIO_ROOT_USER}
-      - FileStorage__Password=${MINIO_ROOT_PASSWORD}
-      - FileStorage__Port=${MINIO_API_PORT}
+      - FileStorage__Endpoint=${S3_HOST:-files-database}:9000
+      - FileStorage__UseSsl=false
+      - FileStorage__User=${S3_ACCESS_KEY}
+      - FileStorage__Password=${S3_SECRET_KEY}
       - InfrastructureManager__Url=http://infrastructure_manager:${INFRA_MANAGER_PORT:-5050}
       - InfrastructureManager__ApiKey=${INFRA_MANAGER_AUTH_KEY:-dev-infra-secret-key-321}
       - Client__Url=${PUBLIC_CLIENT_URL}
@@ -141,6 +138,6 @@ networks:
 
 volumes:
   postgres_data:
-  minio_data:
+  rustfs_data:
   dataprotection_keys:
   server_logs:
