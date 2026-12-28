@@ -23,5 +23,10 @@ namespace Audex.Infrastructure.Messages
         {
             await _hubContext.Clients.All.SendAsync(eventName, payload);
         }
+
+        public async Task SendToGroupAsync<TPayload>(string groupName, string eventName, TPayload payload)
+        {
+            await _hubContext.Clients.Group(groupName).SendAsync(eventName, payload);
+        }
     }
 }

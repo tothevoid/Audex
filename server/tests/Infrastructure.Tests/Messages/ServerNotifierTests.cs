@@ -3,11 +3,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.SignalR;
 using Audex.Infrastructure.Messages;
+using Audex.Shared.Constants;
 using NSubstitute;
 using Xunit;
 
 namespace Audex.Infrastructure.Tests.Messages
 {
+    [Trait("Category", "SignalR")]
     public class ServerNotifierTests
     {
         private readonly IHubContext<ServerMessagesHub> _mockHubContext;
@@ -51,6 +53,31 @@ namespace Audex.Infrastructure.Tests.Messages
             await _mockClientProxy.Received(1).SendCoreAsync(
                 eventName,
                 Arg.Is<object?[]>(arguments => arguments.Length == 0),
+                Arg.Any<CancellationToken>()
+            );
+        }
+
+        [Fact]
+        public async Task SendToGroupAsync_WithPayload_SendsEventOnlyToTargetGroup()
+        {
+            var groupName = ServerNotificationGroups.Scheduler;
+            var eventName = ServerNotificationEvents.ScheduledTaskStarted;
+            var payload = "PullQuotations";
+            var mockClients = _mockHubContext.Clients;
+            var mockGroupProxy = Substitute.For<IClientProxy>();
+            mockClients.Group(groupName).Returns(mockGroupProxy);
+
+            await _serverNotifier.SendToGroupAsync(groupName, eventName, payload);
+
+            mockClients.Received(1).Group(groupName);
+            await mockGroupProxy.Received(1).SendCoreAsync(
+                eventName,
+                Arg.Is<object?[]>(arguments => arguments.Length == 1 && Equals(arguments[0], payload)),
+                Arg.Any<CancellationToken>()
+            );
+            await _mockClientProxy.DidNotReceive().SendCoreAsync(
+                Arg.Any<string>(),
+                Arg.Any<object?[]>(),
                 Arg.Any<CancellationToken>()
             );
         }

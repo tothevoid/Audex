@@ -15,5 +15,10 @@ namespace Audex.Tests.Shared.Fixtures
         {
             return Task.CompletedTask;
         }
+
+        public Task SendToGroupAsync<TPayload>(string groupName, string eventName, TPayload payload)
+        {
+            return Task.CompletedTask;
+        }
     }
 }
