@@ -33,7 +33,7 @@ These guidelines apply to all frontend code under `client/` and extend the root 
   - `common/` (`general.json`, `modals.json`), `components/` (`datePicker.json`), `accounts/`, `broker/` (`broker.json`, `transfers.json`, `taxes.json`), `securities/` (`securities.json`, `dividends.json`), `debts/` (`debts.json`, `tags.json`), `deposits/`, `crypto/`, `transactions/` (`transactions.json`, `currency.json`), `data/`, `validation/` (`validation.json`), `auth/`.
 - **Dual Translations Mandatory**: Every user-facing string MUST be added to **both** EN and RU dictionaries.
 - **Key Format**: `snake_case` categorized by domain (`broker_account_page_*`, `entity_*`, `validation_*`).
-- **No Inline Fallbacks**: NEVER pass fallback strings as the second argument to `t(...)` (e.g. `t("key", "Текст")`). Always call `t("key")` cleanly.
+- **No Inline Fallbacks**: NEVER pass fallback strings as the second argument to `t(...)` (e.g. `t("key", "Fallback text")`). Always call `t("key")` cleanly.
 - **Preserve Blank Lines**: Keep blank lines in JSON files between logical key blocks; do NOT format them away.
 
 ---
@@ -69,7 +69,7 @@ These guidelines apply to all frontend code under `client/` and extend the root 
 
 ## 🧩 UI/UX & Real-Time Components
 - **Money & Numeric Inputs (`MoneyInput`)**: ALL monetary amounts, rates, prices, percentages, and quantities MUST use `<MoneyInput />` (`client/src/shared/components/MoneyInput/MoneyInput.tsx`). Do NOT use `<Input type="number">` or `{ valueAsNumber: true }`.
-  - Pass required `currency` prop (e.g. `"RUB"`, `selectedCurrency?.name ?? ''`, `"%"`, `"шт."`).
+  - Pass required `currency` prop (e.g. `"RUB"`, `selectedCurrency?.name ?? ''`, `"%"`, `"pcs."`).
   - `decimalScale`: `2` (default money), `4` (rates/crypto prices), `8` (crypto quantities), `0` (integer units/shares).
   - `showWordsHelper`: Defaults on for amounts $\ge 1\,000$; set `showWordsHelper={false}` for percentages and non-monetary quantities.
 - **Date Picker & DateSelect**: Use `<DatePicker />` or `<DateSelect />` (`client/src/shared/components/DatePicker/` & `DateSelect/`). Renders in `<Portal>`, uses semantic theme tokens, infers localized formats (`dd.MM.yyyy` RU, `yyyy-MM-dd` EN). Do NOT use legacy `react-datepicker` or hardcoded format strings.

@@ -14,7 +14,10 @@ Resolve sibling roots Audex (code) and Audex.Docs (specs). Skills below are sibl
 - Never commit, amend or push Audex. Only audex-docs may commit Docs on a separate explicit docs commit request. Spec Kit scripts and hooks must respect these limits. No automatic staging, branching or publication.
 
 ## Routing
-1. For a new feature or «Планируй», have audex-docs run the installed speckit-specify, clarify as needed and speckit-plan in Docs. Resolve product questions with the user. For legacy items migrate the selected item first. Return links, decisions, risks and stop for plan approval. No product code.
-2. On plan approval delegate speckit-tasks then read-only speckit-analyze and audex-review-tasks. Show ID, purpose, size and check per task. Stop for task approval. Re-open affected approvals if requirements or scope change.
-3. «Начинай» on a presented plan of tasks approves that list and starts one via audex-implement-next. «Согласовано» approves only the presented stage. Never use bulk speckit-implement. Batch requires explicit IDs and expires after that review.
-4. «Статус», «Продолжай», «Принято», «Исправь», «Стоп» route through audex-resume. «Раздели» delegates splitting to audex-docs and repeats task review. «Ревью» requests audex-code-review only. After all accepted use audex-feature-review.
+
+Interpret commands by intent in the user's language.
+
+1. For a new feature or a planning request, have audex-docs run the installed speckit-specify, clarify as needed and speckit-plan in Docs. Resolve product questions with the user. For legacy items migrate the selected item first. Prefer the smallest design that meets the feature requirements and reuses existing workflows. Plan focused verification of changed behavior and material risks. Prefer existing checks and justify new tests or wider coverage by the requirement or regression they cover. Return links, decisions, risks and stop for plan approval. No product code.
+2. On plan approval delegate speckit-tasks then read-only speckit-analyze and audex-review-tasks. Show one concise entry per task with ID, outcome, size and check. Stop for task approval. Re-open affected approvals if requirements or scope change.
+3. "Start" on a presented plan of tasks approves that list and starts one via audex-implement-next. "Approved" approves only the presented stage. Never use bulk speckit-implement. Batch requires explicit IDs and expires after that review.
+4. Status, continuation, acceptance, correction, and stop requests route through audex-resume. A direct continuation accepts a previously shown unchanged REVIEW with unambiguous IDs. "Split" delegates splitting to audex-docs and repeats task review. "Review" requests audex-code-review only. After all accepted use audex-feature-review.
