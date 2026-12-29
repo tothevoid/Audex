@@ -1,13 +1,20 @@
 import * as signalR from "@microsoft/signalr";
 import config from "@/config";
 import { getAccessToken } from "@/api/tokenStorage";
+import { ServerNotificationEventGroups } from "@/shared/constants/serverNotificationEvents";
 
 type SignalREventHandler<TPayload = unknown> = (payload: TPayload) => void | Promise<void>;
+
+interface EventGroupMembership {
+    joined: boolean;
+    synchronizing: boolean;
+}
 
 class SignalRService {
     private connection: signalR.HubConnection | null = null;
     private connectingPromise: Promise<void> | null = null;
     private readonly listeners: Map<string, Set<SignalREventHandler<never>>> = new Map();
+    private readonly groupMemberships = new Map<string, EventGroupMembership>();
 
     private getOrCreateConnection(): signalR.HubConnection {
         if (this.connection) {
@@ -22,16 +29,31 @@ class SignalRService {
             .configureLogging(signalR.LogLevel.Warning)
             .build();
 
+        newConnection.onreconnecting(() => {
+            if (this.connection === newConnection) {
+                // Automatic reconnect can reuse the HubConnection with fresh server memberships.
+                this.groupMemberships.clear();
+            }
+        });
+
         newConnection.onreconnected((connectionId?: string) => {
+            if (this.connection !== newConnection) {
+                return;
+            }
+
             console.info("SignalR reconnected successfully. ConnectionId:", connectionId);
+            this.reconcileActiveEventGroups(newConnection);
         });
 
         newConnection.onclose(() => {
-            this.connectingPromise = null;
+            if (this.connection === newConnection) {
+                this.groupMemberships.clear();
+                this.connectingPromise = null;
+            }
         });
 
-        // Register any already-registered event handlers on the newly constructed connection
-        for (const eventName of this.listeners.keys()) {
+        // Keep group dispatchers attached to consume in-flight messages after the last listener leaves.
+        for (const eventName of new Set([...ServerNotificationEventGroups.keys(), ...this.listeners.keys()])) {
             this.attachHubHandler(newConnection, eventName);
         }
 
@@ -41,8 +63,52 @@ class SignalRService {
 
     private attachHubHandler(connection: signalR.HubConnection, eventName: string): void {
         connection.on(eventName, (payload: unknown) => {
-            this.dispatchMessage(eventName, payload);
+            if (this.connection === connection) {
+                this.dispatchMessage(eventName, payload);
+            }
         });
+    }
+
+    private async reconcileEventGroupAsync(connection: signalR.HubConnection, eventName: string): Promise<void> {
+        const groupName = ServerNotificationEventGroups.get(eventName);
+        if (!groupName || this.connection !== connection || connection.state !== signalR.HubConnectionState.Connected) {
+            return;
+        }
+
+        const membership = this.groupMemberships.get(eventName) ?? { joined: false, synchronizing: false };
+        if (membership.synchronizing) {
+            return;
+        }
+
+        this.groupMemberships.set(eventName, membership);
+        membership.synchronizing = true;
+        try {
+            let shouldJoin = this.listeners.has(eventName);
+            while (
+                membership.joined !== shouldJoin &&
+                connection.state === signalR.HubConnectionState.Connected
+            ) {
+                await connection.invoke(shouldJoin ? "JoinEventGroupAsync" : "LeaveEventGroupAsync", groupName);
+                if (this.groupMemberships.get(eventName) !== membership) {
+                    return;
+                }
+
+                membership.joined = shouldJoin;
+                shouldJoin = this.listeners.has(eventName);
+            }
+        } catch (error: unknown) {
+            if (this.groupMemberships.get(eventName) === membership) {
+                console.error(`Failed to update SignalR membership for group "${groupName}":`, error);
+            }
+        } finally {
+            membership.synchronizing = false;
+        }
+    }
+
+    private reconcileActiveEventGroups(connection: signalR.HubConnection): void {
+        for (const eventName of this.listeners.keys()) {
+            void this.reconcileEventGroupAsync(connection, eventName);
+        }
     }
 
     private dispatchMessage(eventName: string, payload: unknown): void {
@@ -68,7 +134,10 @@ class SignalRService {
     public async startAsync(): Promise<void> {
         const connection = this.getOrCreateConnection();
 
-        if (connection.state === signalR.HubConnectionState.Connected) {
+        if (
+            connection.state === signalR.HubConnectionState.Connected ||
+            connection.state === signalR.HubConnectionState.Reconnecting
+        ) {
             return;
         }
 
@@ -80,6 +149,7 @@ class SignalRService {
             .start()
             .then(() => {
                 this.connectingPromise = null;
+                this.reconcileActiveEventGroups(connection);
             })
             .catch((error: unknown) => {
                 this.connectingPromise = null;
@@ -98,22 +168,27 @@ class SignalRService {
             }
         }
 
-        if (!this.connection) {
+        const connection = this.connection;
+        if (!connection) {
             return;
         }
 
         try {
             if (
-                this.connection.state === signalR.HubConnectionState.Connected ||
-                this.connection.state === signalR.HubConnectionState.Connecting
+                connection.state === signalR.HubConnectionState.Connected ||
+                connection.state === signalR.HubConnectionState.Connecting ||
+                connection.state === signalR.HubConnectionState.Reconnecting
             ) {
-                await this.connection.stop();
+                await connection.stop();
             }
         } catch (error: unknown) {
             console.error("Error stopping SignalR connection:", error);
         } finally {
-            this.connection = null;
-            this.connectingPromise = null;
+            if (this.connection === connection) {
+                this.connection = null;
+                this.connectingPromise = null;
+                this.groupMemberships.clear();
+            }
         }
     }
 
@@ -123,12 +198,16 @@ class SignalRService {
             eventListeners = new Set();
             this.listeners.set(eventName, eventListeners);
 
-            if (this.connection) {
+            if (this.connection && !ServerNotificationEventGroups.has(eventName)) {
                 this.attachHubHandler(this.connection, eventName);
             }
         }
 
+        const firstListener = eventListeners.size === 0;
         eventListeners.add(handler as SignalREventHandler<never>);
+        if (firstListener && this.connection) {
+            void this.reconcileEventGroupAsync(this.connection, eventName);
+        }
     }
 
     public off<TPayload = unknown>(eventName: string, handler: SignalREventHandler<TPayload>): void {
@@ -139,12 +218,20 @@ class SignalRService {
 
         eventListeners.delete(handler as SignalREventHandler<never>);
 
-        if (eventListeners.size === 0) {
-            this.listeners.delete(eventName);
-            if (this.connection) {
-                this.connection.off(eventName);
-            }
+        if (eventListeners.size > 0) {
+            return;
         }
+
+        this.listeners.delete(eventName);
+        if (!this.connection) {
+            return;
+        }
+        if (ServerNotificationEventGroups.has(eventName)) {
+            void this.reconcileEventGroupAsync(this.connection, eventName);
+            return;
+        }
+
+        this.connection.off(eventName);
     }
 
     public getConnectionState(): signalR.HubConnectionState {

@@ -10,3 +10,8 @@ export const ServerNotificationEvents = {
 } as const;
 
 export type ServerNotificationEventName = typeof ServerNotificationEvents[keyof typeof ServerNotificationEvents];
+
+export const ServerNotificationEventGroups: ReadonlyMap<string, string> = new Map([
+    [ServerNotificationEvents.ScheduledTaskStarted, "Scheduler"],
+    [ServerNotificationEvents.QuotesRecalculated, "BrokerQuotes"]
+]);
