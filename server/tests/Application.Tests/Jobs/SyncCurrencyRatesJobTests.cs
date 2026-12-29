@@ -1,11 +1,15 @@
 using System;
 using System.Threading.Tasks;
 using Audex.Application.DTO.Common;
+using Audex.Application.DTO.Currencies;
 using Audex.Application.Enums.Scheduler;
 using Audex.Application.Interfaces.Common;
 using Audex.Application.Jobs;
 using Audex.Infrastructure.Constants;
+using Audex.Infrastructure.Interfaces.Messages;
+using Audex.Shared.Constants;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Xunit;
 
 namespace Audex.Application.Tests.Jobs
@@ -49,9 +53,23 @@ namespace Audex.Application.Tests.Jobs
                     CurrencySyncBaseCurrencyId = CurrencyConstants.RUB
                 });
 
-                var job = serviceProvider.GetRequiredService<SyncCurrencyRatesJob>();
+                var serverNotifier = new Mock<IServerNotifier>();
+                var job = ActivatorUtilities.CreateInstance<SyncCurrencyRatesJob>(serviceProvider, serverNotifier.Object);
+                var startedAt = DateTime.UtcNow;
 
                 await job.ExecuteAsync(triggerSource: ScheduledTaskTriggerSource.Manual);
+
+                var finishedAt = DateTime.UtcNow;
+                serverNotifier.Verify(notifier => notifier.SendToAllAsync(
+                    ServerNotificationEvents.CurrencyRatesUpdated,
+                    It.Is<CurrencyRatesUpdatedDto>(payload =>
+                        payload.Date.Kind == DateTimeKind.Utc &&
+                        payload.Date >= startedAt && payload.Date <= finishedAt)), Times.Once);
+                serverNotifier.Verify(notifier => notifier.SendToGroupAsync(
+                    ServerNotificationGroups.Scheduler,
+                    ServerNotificationEvents.ScheduledTaskStarted,
+                    "SyncCurrencyRates"), Times.Once);
+                serverNotifier.VerifyNoOtherCalls();
             });
         }
     }

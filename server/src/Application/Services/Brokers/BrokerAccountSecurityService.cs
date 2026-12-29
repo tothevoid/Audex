@@ -5,13 +5,13 @@ using Audex.Application.Interfaces.Brokers;
 using Audex.Application.Interfaces.Integrations.Stock;
 using Audex.Application.Interfaces.Securities;
 using Audex.Application.Mappings;
+using Audex.Application.Services.Common;
 using Audex.Application.Services.Securities;
 using Audex.Infrastructure.Entities.Brokers;
 using Audex.Infrastructure.Entities.Securities;
 using Audex.Infrastructure.Interfaces.Database;
 using Audex.Infrastructure.Interfaces.Messages;
 using Audex.Infrastructure.Queries;
-using Audex.Shared.Constants;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -159,9 +159,7 @@ namespace Audex.Application.Services.Brokers
             cancellationToken.ThrowIfCancellationRequested();
             _pullQuotationsService.UpdatePullDate(date);
             await _db.CommitAsync();
-            await _serverNotifier.SendToGroupAsync(
-                ServerNotificationGroups.BrokerQuotes,
-                ServerNotificationEvents.QuotesRecalculated,
+            await _serverNotifier.PublishQuotesRecalculatedAsync(
                 new QuotesRecalculatedDto { Date = date });
         }
 

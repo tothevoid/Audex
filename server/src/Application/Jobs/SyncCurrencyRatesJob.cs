@@ -15,10 +15,10 @@ using Audex.Application.Interfaces.Localization;
 using Audex.Application.Interfaces.Notifications;
 using Audex.Application.Interfaces.Scheduler;
 using Audex.Application.Interfaces.User;
+using Audex.Application.Services.Common;
 using Audex.Infrastructure.Constants;
 using Audex.Infrastructure.Entities.Notifications;
 using Audex.Infrastructure.Interfaces.Messages;
-using Audex.Shared.Constants;
 using TickerQ.Utilities.Base;
 
 namespace Audex.Application.Jobs
@@ -101,8 +101,7 @@ namespace Audex.Application.Jobs
             var utcNow = DateTime.UtcNow;
             await _backfillService.EnsureRecentHistoryFilledAsync(cancellationToken);
 
-            await _serverNotifier.SendToAllAsync(
-                ServerNotificationEvents.CurrencyRatesUpdated,
+            await _serverNotifier.PublishCurrencyRatesUpdatedAsync(
                 new CurrencyRatesUpdatedDto { Date = utcNow });
 
             await _notificationService.CreateAsync(

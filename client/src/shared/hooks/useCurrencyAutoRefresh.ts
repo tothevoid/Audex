@@ -3,7 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSignalR } from "@/shared/hooks/useSignalR";
 import { ServerNotificationEvents } from "@/shared/constants/serverNotificationEvents";
 import { queryKeys } from "@/shared/constants/queryKeys";
-import { CurrencyRatesUpdatedEventPayload } from "@/models/currencies/CurrencyRateHistory";
 
 export const useCurrencyAutoRefresh = (onUpdated?: () => Promise<void> | void): void => {
     const queryClient = useQueryClient();
@@ -16,7 +15,7 @@ export const useCurrencyAutoRefresh = (onUpdated?: () => Promise<void> | void): 
         }
     }, [queryClient, onUpdated]);
 
-    useSignalR<CurrencyRatesUpdatedEventPayload>(
+    useSignalR(
         ServerNotificationEvents.CurrencyRatesUpdated,
         handleCurrencyRatesUpdated
     );

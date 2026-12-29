@@ -1,9 +1,17 @@
 import * as signalR from "@microsoft/signalr";
 import config from "@/config";
 import { getAccessToken } from "@/api/tokenStorage";
-import { ServerNotificationEventGroups } from "@/shared/constants/serverNotificationEvents";
+import {
+    ServerNotificationEventGroups, ServerNotificationEvents,
+    type ServerNotificationEventArguments, type ServerNotificationEventName,
+} from "@/shared/constants/serverNotificationEvents";
 
-type SignalREventHandler<TPayload = unknown> = (payload: TPayload) => void | Promise<void>;
+type SignalREventHandler<EventName extends ServerNotificationEventName> =
+    (...eventArguments: ServerNotificationEventArguments[EventName]) => void | Promise<void>;
+
+type SignalREventListeners = {
+    [EventName in ServerNotificationEventName]?: Set<SignalREventHandler<EventName>>;
+};
 
 interface EventGroupMembership {
     joined: boolean;
@@ -13,7 +21,7 @@ interface EventGroupMembership {
 class SignalRService {
     private connection: signalR.HubConnection | null = null;
     private connectingPromise: Promise<void> | null = null;
-    private readonly listeners: Map<string, Set<SignalREventHandler<never>>> = new Map();
+    private readonly listeners: SignalREventListeners = {};
     private readonly groupMemberships = new Map<string, EventGroupMembership>();
 
     private getOrCreateConnection(): signalR.HubConnection {
@@ -53,7 +61,10 @@ class SignalRService {
         });
 
         // Keep group dispatchers attached to consume in-flight messages after the last listener leaves.
-        for (const eventName of new Set([...ServerNotificationEventGroups.keys(), ...this.listeners.keys()])) {
+        const dispatchedEvents = Object.values(ServerNotificationEvents).filter(
+            (eventName) => ServerNotificationEventGroups.has(eventName) || this.listeners[eventName],
+        );
+        for (const eventName of dispatchedEvents) {
             this.attachHubHandler(newConnection, eventName);
         }
 
@@ -61,15 +72,15 @@ class SignalRService {
         return newConnection;
     }
 
-    private attachHubHandler(connection: signalR.HubConnection, eventName: string): void {
-        connection.on(eventName, (payload: unknown) => {
+    private attachHubHandler<EventName extends ServerNotificationEventName>(connection: signalR.HubConnection, eventName: EventName): void {
+        connection.on(eventName, (...eventArguments: ServerNotificationEventArguments[EventName]) => {
             if (this.connection === connection) {
-                this.dispatchMessage(eventName, payload);
+                this.dispatchMessage(eventName, ...eventArguments);
             }
         });
     }
 
-    private async reconcileEventGroupAsync(connection: signalR.HubConnection, eventName: string): Promise<void> {
+    private async reconcileEventGroupAsync(connection: signalR.HubConnection, eventName: ServerNotificationEventName): Promise<void> {
         const groupName = ServerNotificationEventGroups.get(eventName);
         if (!groupName || this.connection !== connection || connection.state !== signalR.HubConnectionState.Connected) {
             return;
@@ -83,7 +94,7 @@ class SignalRService {
         this.groupMemberships.set(eventName, membership);
         membership.synchronizing = true;
         try {
-            let shouldJoin = this.listeners.has(eventName);
+            let shouldJoin = this.listeners[eventName] !== undefined;
             while (
                 membership.joined !== shouldJoin &&
                 connection.state === signalR.HubConnectionState.Connected
@@ -94,7 +105,7 @@ class SignalRService {
                 }
 
                 membership.joined = shouldJoin;
-                shouldJoin = this.listeners.has(eventName);
+                shouldJoin = this.listeners[eventName] !== undefined;
             }
         } catch (error: unknown) {
             if (this.groupMemberships.get(eventName) === membership) {
@@ -106,22 +117,26 @@ class SignalRService {
     }
 
     private reconcileActiveEventGroups(connection: signalR.HubConnection): void {
-        for (const eventName of this.listeners.keys()) {
+        const activeEventNames = Object.values(ServerNotificationEvents).filter((eventName) => this.listeners[eventName]);
+        for (const eventName of activeEventNames) {
             void this.reconcileEventGroupAsync(connection, eventName);
         }
     }
 
-    private dispatchMessage(eventName: string, payload: unknown): void {
-        const eventListeners = this.listeners.get(eventName);
+    private dispatchMessage<EventName extends ServerNotificationEventName>(
+        eventName: EventName,
+        ...eventArguments: ServerNotificationEventArguments[EventName]
+    ): void {
+        const eventListeners = this.listeners[eventName];
         if (!eventListeners || eventListeners.size === 0) {
             return;
         }
 
         eventListeners.forEach((listener) => {
             try {
-                const result = listener(payload as never);
-                if (result && typeof (result as Promise<void>).catch === "function") {
-                    (result as Promise<void>).catch((error: unknown) => {
+                const result = listener(...eventArguments);
+                if (result && typeof result.catch === "function") {
+                    result.catch((error: unknown) => {
                         console.error(`Error in SignalR listener for event "${eventName}":`, error);
                     });
                 }
@@ -192,11 +207,10 @@ class SignalRService {
         }
     }
 
-    public on<TPayload = unknown>(eventName: string, handler: SignalREventHandler<TPayload>): void {
-        let eventListeners = this.listeners.get(eventName);
+    public on<EventName extends ServerNotificationEventName>(eventName: EventName, handler: SignalREventHandler<EventName>): void {
+        let eventListeners = this.listeners[eventName];
         if (!eventListeners) {
-            eventListeners = new Set();
-            this.listeners.set(eventName, eventListeners);
+            eventListeners = this.listeners[eventName] = new Set<SignalREventHandler<ServerNotificationEventName>>();
 
             if (this.connection && !ServerNotificationEventGroups.has(eventName)) {
                 this.attachHubHandler(this.connection, eventName);
@@ -204,25 +218,25 @@ class SignalRService {
         }
 
         const firstListener = eventListeners.size === 0;
-        eventListeners.add(handler as SignalREventHandler<never>);
+        eventListeners.add(handler);
         if (firstListener && this.connection) {
             void this.reconcileEventGroupAsync(this.connection, eventName);
         }
     }
 
-    public off<TPayload = unknown>(eventName: string, handler: SignalREventHandler<TPayload>): void {
-        const eventListeners = this.listeners.get(eventName);
+    public off<EventName extends ServerNotificationEventName>(eventName: EventName, handler: SignalREventHandler<EventName>): void {
+        const eventListeners = this.listeners[eventName];
         if (!eventListeners) {
             return;
         }
 
-        eventListeners.delete(handler as SignalREventHandler<never>);
+        eventListeners.delete(handler);
 
         if (eventListeners.size > 0) {
             return;
         }
 
-        this.listeners.delete(eventName);
+        delete this.listeners[eventName];
         if (!this.connection) {
             return;
         }

@@ -11,8 +11,8 @@ using Audex.Application.Enums.Scheduler;
 using Audex.Application.Interfaces.DatabaseBackup;
 using Audex.Application.Interfaces.Scheduler;
 using Audex.Application.Interfaces.User;
+using Audex.Application.Services.Common;
 using Audex.Infrastructure.Interfaces.Messages;
-using Audex.Shared.Constants;
 
 namespace Audex.Application.Jobs
 {
@@ -61,10 +61,7 @@ namespace Audex.Application.Jobs
             CultureInfo.CurrentCulture = cultureInfo;
             CultureInfo.CurrentUICulture = cultureInfo;
 
-            await _serverNotifier.SendToGroupAsync(
-                ServerNotificationGroups.Scheduler,
-                ServerNotificationEvents.ScheduledTaskStarted,
-                TaskName);
+            await _serverNotifier.PublishScheduledTaskStartedAsync(TaskName);
 
             try
             {

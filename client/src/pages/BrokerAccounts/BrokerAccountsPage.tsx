@@ -80,7 +80,7 @@ const BrokerAccountsPage: React.FC = () => {
         await pullBrokerAccountQuotations();
     };
     
-    useSignalR<QuotesRecalculatedEventPayload>(ServerNotificationEvents.QuotesRecalculated, onQuotesRecalculated);
+    useSignalR(ServerNotificationEvents.QuotesRecalculated, onQuotesRecalculated);
 
     const onActionTriggered = async (action: ChangeAction) => {
         switch (action) {

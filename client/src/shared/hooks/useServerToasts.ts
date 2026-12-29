@@ -50,7 +50,7 @@ export const useServerToasts = (): void => {
         }
     }, [navigate, t]);
 
-    useSignalR<ServerToastPayload>(
+    useSignalR(
         ServerNotificationEvents.ToastReceived,
         handleToastReceived
     );

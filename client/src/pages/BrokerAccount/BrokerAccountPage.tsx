@@ -96,7 +96,7 @@ const BrokerAccountPage: React.FC = () => {
         await onTransactionsChanged();
     }, [onTransactionsChanged]);
 
-    useSignalR<QuotesRecalculatedEventPayload>(ServerNotificationEvents.QuotesRecalculated, onQuotesRecalculated);
+    useSignalR(ServerNotificationEvents.QuotesRecalculated, onQuotesRecalculated);
 
     const onActionTriggered = useCallback(async (action: ChangeAction) => {
         switch (action) {

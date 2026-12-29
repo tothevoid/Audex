@@ -1,14 +1,7 @@
 import { useCallback } from "react";
 import { useSignalR } from "./useSignalR";
-import { ScheduledTaskExecutionStatus } from "@/models/scheduler/ScheduledTaskEntity";
+import type { TaskExecutionRecordedPayload } from "@/models/scheduler/TaskExecutionRecordedPayload";
 import { ServerNotificationEvents } from "@/shared/constants/serverNotificationEvents";
-
-export interface TaskExecutionRecordedPayload {
-    taskName: string;
-    status: ScheduledTaskExecutionStatus;
-    durationMs: number;
-    errorMessage?: string;
-}
 
 export interface SchedulerEventsHandlers {
     onTaskStarted?: (taskName: string) => void;
@@ -35,6 +28,6 @@ export const useSchedulerEvents = ({
         onTaskExecutionRecorded?.(payload);
     }, [onTaskExecutionRecorded]);
 
-    useSignalR<string>(ServerNotificationEvents.ScheduledTaskStarted, handleTaskStarted);
-    useSignalR<TaskExecutionRecordedPayload>(ServerNotificationEvents.ScheduledTaskExecutionRecorded, handleTaskExecutionRecorded);
+    useSignalR(ServerNotificationEvents.ScheduledTaskStarted, handleTaskStarted);
+    useSignalR(ServerNotificationEvents.ScheduledTaskExecutionRecorded, handleTaskExecutionRecorded);
 };

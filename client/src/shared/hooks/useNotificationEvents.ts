@@ -36,7 +36,7 @@ export const useNotificationEvents = ({
         onAllNotificationsRead?.();
     }, [onAllNotificationsRead]);
 
-    useSignalR<NotificationEntityResponse>(ServerNotificationEvents.NotificationReceived, handleNotificationReceived);
-    useSignalR<string>(ServerNotificationEvents.NotificationRead, handleNotificationRead);
-    useSignalR<void>(ServerNotificationEvents.AllNotificationsRead, handleAllNotificationsRead);
+    useSignalR(ServerNotificationEvents.NotificationReceived, handleNotificationReceived);
+    useSignalR(ServerNotificationEvents.NotificationRead, handleNotificationRead);
+    useSignalR(ServerNotificationEvents.AllNotificationsRead, handleAllNotificationsRead);
 };

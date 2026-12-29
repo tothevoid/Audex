@@ -1,29 +1,28 @@
 import { useEffect, useRef } from "react";
 import { signalRService } from "@/shared/services/signalRService";
-import { ServerNotificationEventName } from "@/shared/constants/serverNotificationEvents";
+import type {
+    ServerNotificationEventArguments,
+    ServerNotificationEventName,
+} from "@/shared/constants/serverNotificationEvents";
 
-export const useSignalR = <TPayload = unknown>(
-    eventName: ServerNotificationEventName | string,
-    handler: (payload: TPayload) => Promise<void> | void
-): void => {
+export function useSignalR<EventName extends ServerNotificationEventName>(
+    eventName: EventName,
+    handler: (...eventArguments: ServerNotificationEventArguments[EventName]) => Promise<void> | void,
+): void {
     const handlerRef = useRef(handler);
     useEffect(() => {
         handlerRef.current = handler;
     });
 
     useEffect(() => {
-        const handleEvent = (payload: TPayload) => {
-            if (handlerRef.current) {
-                handlerRef.current(payload);
-            }
-        };
+        const handleEvent = (...eventArguments: ServerNotificationEventArguments[EventName]) => handlerRef.current(...eventArguments);
 
-        signalRService.on<TPayload>(eventName, handleEvent);
+        signalRService.on(eventName, handleEvent);
 
         return () => {
-            signalRService.off<TPayload>(eventName, handleEvent);
+            signalRService.off(eventName, handleEvent);
         };
     }, [eventName]);
-};
+}
 
 export default useSignalR;
