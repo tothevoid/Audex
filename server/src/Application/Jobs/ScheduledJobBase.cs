@@ -61,7 +61,10 @@ namespace Audex.Application.Jobs
             CultureInfo.CurrentCulture = cultureInfo;
             CultureInfo.CurrentUICulture = cultureInfo;
 
-            await _serverNotifier.SendToAllAsync(ServerNotificationEvents.ScheduledTaskStarted, TaskName);
+            await _serverNotifier.SendToGroupAsync(
+                ServerNotificationGroups.Scheduler,
+                ServerNotificationEvents.ScheduledTaskStarted,
+                TaskName);
 
             try
             {

@@ -159,7 +159,10 @@ namespace Audex.Application.Services.Brokers
             cancellationToken.ThrowIfCancellationRequested();
             _pullQuotationsService.UpdatePullDate(date);
             await _db.CommitAsync();
-            await _serverNotifier.SendToAllAsync(ServerNotificationEvents.QuotesRecalculated, new QuotesRecalculatedDto { Date = date });
+            await _serverNotifier.SendToGroupAsync(
+                ServerNotificationGroups.BrokerQuotes,
+                ServerNotificationEvents.QuotesRecalculated,
+                new QuotesRecalculatedDto { Date = date });
         }
 
         public async Task<Guid> AddAsync(BrokerAccountSecurityDto brokerAccountSecurityDto)

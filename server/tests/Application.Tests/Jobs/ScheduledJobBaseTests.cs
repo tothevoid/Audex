@@ -11,11 +11,14 @@ using Audex.Application.Jobs;
 using Audex.Application.Services.DatabaseBackup;
 using Audex.Infrastructure.Entities.Scheduler;
 using Audex.Infrastructure.Interfaces.Messages;
+using Audex.Shared.Constants;
 using Audex.Tests.Shared.Fixtures;
+using Moq;
 using Xunit;
 
 namespace Audex.Application.Tests.Jobs
 {
+    [Trait("Category", "SignalR")]
     public class ScheduledJobBaseTests
     {
         private class FakeUserProfileService : IUserProfileService
@@ -193,8 +196,8 @@ namespace Audex.Application.Tests.Jobs
             // Arrange
             var databaseStateService = new DatabaseStateService();
             var attachmentService = new FakeSchedulerAttachmentService();
-            var serverNotifier = new TestServerNotifier();
-            var job = new TestableJob(databaseStateService, attachmentService, serverNotifier);
+            var serverNotifier = new Mock<IServerNotifier>();
+            var job = new TestableJob(databaseStateService, attachmentService, serverNotifier.Object);
 
             // Act
             await job.ExecuteAsync(ScheduledTaskTriggerSource.Manual);
@@ -204,6 +207,15 @@ namespace Audex.Application.Tests.Jobs
             Assert.True(job.SuccessHookCalled);
             Assert.False(job.FailureHookCalled);
             Assert.False(job.CanceledHookCalled);
+            serverNotifier.Verify(notifier => notifier.SendToGroupAsync(
+                ServerNotificationGroups.Scheduler,
+                ServerNotificationEvents.ScheduledTaskStarted,
+                nameof(TestableJob)), Times.Once);
+            serverNotifier.Verify(notifier => notifier.SendToAllAsync(
+                ServerNotificationEvents.ScheduledTaskStarted,
+                It.IsAny<It.IsAnyType>()), Times.Never);
+            serverNotifier.Verify(notifier => notifier.SendToAllAsync(
+                ServerNotificationEvents.ScheduledTaskStarted), Times.Never);
         }
 
         [Fact]
