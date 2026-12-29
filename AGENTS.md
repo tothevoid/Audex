@@ -82,25 +82,11 @@ Core engineering standards, Git policies, search rules, and verification workflo
 ---
 
 ## 🔄 Verification & Quality Gate
-- **Strict Prohibition on Direct Execution in Main Context**:
-  The main agent MUST NEVER run `dotnet build`, `npm run build`, or `dotnet test` directly in its own session via `run_command`. ALL compilation, builds, and test executions MUST be delegated exclusively to the `validator` subagent.
-- **Verification Delegation via `validator`**:
-  - **Documentation / Markdown only**: Never run builds or tests. Report completion immediately.
-  - **Code Changes**: Always delegate build verification and test execution to the `validator` subagent (`TypeName: "validator"`).
-  - Pass the target scope per [.agents/agents/validator.md](.agents/agents/validator.md):
-    `Prompt: "Scope: server | client | full; Tests: none | all | auth | s3"`
-  - Fix any compilation or test diagnostics returned by `validator` before reporting back.
-- **Code Review & Linting Delegation via `rule-reviewer`**:
-  - Before finalizing non-trivial code changes, delegate architectural convention checks and ESLint verification to the `rule-reviewer` subagent (`TypeName: "rule-reviewer"`).
-  - Use its contract in [.agents/agents/rule-reviewer.md](.agents/agents/rule-reviewer.md): pass `Prompt: "Scope: diff; Lint: true"`.
-  - Fix any naming, async suffix, theme token, or ESLint violations returned by `rule-reviewer`.
-- **Subagent Session Retention & Reuse (`send_message` vs `invoke_subagent`)**:
-  - Retain the `conversationId` returned from `invoke_subagent` for both `validator` and `rule-reviewer`.
-  - When fixing review violations or compilation errors, NEVER invoke a new subagent instance for re-verification. Send follow-up messages to the existing subagent via:
-    `send_message(recipient: conversationId, message: "Recheck: Fixed <issue>.\nTouched: <path/to/file>")`
-  - Do NOT paste raw diffs in chat; the subagent directly inspects `git diff -- <file>` using its conversational memory.
-  - This preserves subagent conversation context, avoids cold starts, and prevents redundant re-inspection.
-- **User Confirmation for Test Suites**: Once builds succeed, ask the user before requesting long test suites (`Tests: all`), unless explicitly requested upfront.
+
+- Delegate compilation, builds, tests, independent code review and scoped ESLint to one [validator](.agents/agents/validator.md) for each code increment. The implementer, validator and main agent are distinct roles. Only the validator runs these checks.
+- Send the validator the task's baseline, changed paths including new files, acceptance criteria, build scope and approved test selector. Fix in-scope findings before presenting the increment for review.
+- Reuse the validator session for in-scope corrections. Send the fix summary, changed paths and affected checks through a follow-up. Pass paths so the validator can inspect the changes on disk.
+- Skip builds and tests for Markdown-only changes. Ask before running `Tests: all` unless the user already authorized it.
 
 ## Audex incremental development
 
