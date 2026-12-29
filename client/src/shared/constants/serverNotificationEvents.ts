@@ -28,7 +28,7 @@ export interface ServerNotificationEventArguments {
     [ServerNotificationEvents.ToastReceived]: [payload: ServerToastPayload];
 }
 
-export const ServerNotificationEventGroups: ReadonlyMap<string, string> = new Map([
+export const ServerNotificationEventGroups: ReadonlyMap<ServerNotificationEventName, string> = new Map([
     [ServerNotificationEvents.ScheduledTaskStarted, "Scheduler"],
     [ServerNotificationEvents.QuotesRecalculated, "BrokerQuotes"]
 ]);

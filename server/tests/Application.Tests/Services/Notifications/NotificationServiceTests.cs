@@ -1,10 +1,16 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Audex.Application.DTO.Notifications;
 using Audex.Application.Interfaces.Notifications;
+using Audex.Application.Mappings;
+using Audex.Application.Services.Notifications;
 using Audex.Infrastructure.Entities.Notifications;
+using Audex.Infrastructure.Interfaces.Database;
+using Audex.Infrastructure.Messages;
+using Moq;
 using Xunit;
 
 namespace Audex.Application.Tests.Services.Notifications
@@ -13,6 +19,45 @@ namespace Audex.Application.Tests.Services.Notifications
     {
         public NotificationServiceTests(ServiceProviderFixture serviceProviderFixture) : base(serviceProviderFixture)
         {
+        }
+
+        [Fact]
+        public async Task NotificationMutations_BroadcastExpectedNamesAndArgumentsAsync()
+        {
+            await ExecuteScopeAsync(async serviceProvider =>
+            {
+                var existingService = serviceProvider.GetRequiredService<INotificationService>();
+                await existingService.CreateAsync("Unread Notification", "Unread when marking all as read");
+
+                var broadcastProxy = new Mock<IClientProxy>();
+                var hubClients = new Mock<IHubClients>(MockBehavior.Strict);
+                hubClients.SetupGet(clients => clients.All).Returns(broadcastProxy.Object);
+                var hubContext = new Mock<IHubContext<ServerMessagesHub>>();
+                hubContext.SetupGet(context => context.Clients).Returns(hubClients.Object);
+
+                var service = new NotificationService(
+                    serviceProvider.GetRequiredService<IUnitOfWork>(),
+                    serviceProvider.GetRequiredService<ApplicationMapper>(),
+                    new ServerNotifier(hubContext.Object));
+
+                var notification = await service.CreateAsync("New Notification", "Message");
+                await service.MarkAsReadAsync(notification.Id);
+                await service.MarkAllAsReadAsync();
+
+                broadcastProxy.Verify(proxy => proxy.SendCoreAsync(
+                    "NotificationReceived",
+                    It.Is<object?[]>(arguments => arguments.Length == 1 && ReferenceEquals(arguments[0], notification)),
+                    It.IsAny<CancellationToken>()), Times.Once);
+                broadcastProxy.Verify(proxy => proxy.SendCoreAsync(
+                    "NotificationRead",
+                    It.Is<object?[]>(arguments => arguments.Length == 1 && Equals(arguments[0], notification.Id)),
+                    It.IsAny<CancellationToken>()), Times.Once);
+                broadcastProxy.Verify(proxy => proxy.SendCoreAsync(
+                    "AllNotificationsRead",
+                    It.Is<object?[]>(arguments => arguments.Length == 0),
+                    It.IsAny<CancellationToken>()), Times.Once);
+                broadcastProxy.VerifyNoOtherCalls();
+            });
         }
 
         [Fact]

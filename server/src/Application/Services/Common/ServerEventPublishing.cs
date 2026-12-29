@@ -1,6 +1,8 @@
 #nullable enable
+using System;
 using System.Threading.Tasks;
 using Audex.Application.DTO.Currencies;
+using Audex.Application.DTO.Notifications;
 using Audex.Application.DTO.Securities;
 using Audex.Infrastructure.Interfaces.Messages;
 using Audex.Shared.Constants;
@@ -23,5 +25,14 @@ namespace Audex.Application.Services.Common
 
         public static Task PublishCurrencyRatesUpdatedAsync(this IServerNotifier notifier, CurrencyRatesUpdatedDto payload) =>
             notifier.SendToAllAsync(ServerNotificationEvents.CurrencyRatesUpdated, payload);
+
+        public static Task PublishNotificationReceivedAsync(this IServerNotifier notifier, NotificationDto notification) =>
+            notifier.SendToAllAsync(ServerNotificationEvents.NotificationReceived, notification);
+
+        public static Task PublishNotificationReadAsync(this IServerNotifier notifier, Guid notificationId) =>
+            notifier.SendToAllAsync(ServerNotificationEvents.NotificationRead, notificationId);
+
+        public static Task PublishAllNotificationsReadAsync(this IServerNotifier notifier) =>
+            notifier.SendToAllAsync(ServerNotificationEvents.AllNotificationsRead);
     }
 }

@@ -80,35 +80,44 @@ class SignalRService {
         });
     }
 
-    private async reconcileEventGroupAsync(connection: signalR.HubConnection, eventName: ServerNotificationEventName): Promise<void> {
-        const groupName = ServerNotificationEventGroups.get(eventName);
-        if (!groupName || this.connection !== connection || connection.state !== signalR.HubConnectionState.Connected) {
+    private hasGroupListeners(groupName: string): boolean {
+        for (const [eventName, eventGroupName] of ServerNotificationEventGroups) {
+            if (eventGroupName === groupName && this.listeners[eventName]) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async reconcileEventGroupAsync(connection: signalR.HubConnection, groupName: string): Promise<void> {
+        if (this.connection !== connection || connection.state !== signalR.HubConnectionState.Connected) {
             return;
         }
 
-        const membership = this.groupMemberships.get(eventName) ?? { joined: false, synchronizing: false };
+        const membership = this.groupMemberships.get(groupName) ?? { joined: false, synchronizing: false };
         if (membership.synchronizing) {
             return;
         }
 
-        this.groupMemberships.set(eventName, membership);
+        this.groupMemberships.set(groupName, membership);
         membership.synchronizing = true;
         try {
-            let shouldJoin = this.listeners[eventName] !== undefined;
+            let shouldJoin = this.hasGroupListeners(groupName);
             while (
                 membership.joined !== shouldJoin &&
                 connection.state === signalR.HubConnectionState.Connected
             ) {
                 await connection.invoke(shouldJoin ? "JoinEventGroupAsync" : "LeaveEventGroupAsync", groupName);
-                if (this.groupMemberships.get(eventName) !== membership) {
+                if (this.groupMemberships.get(groupName) !== membership) {
                     return;
                 }
 
                 membership.joined = shouldJoin;
-                shouldJoin = this.listeners[eventName] !== undefined;
+                shouldJoin = this.hasGroupListeners(groupName);
             }
         } catch (error: unknown) {
-            if (this.groupMemberships.get(eventName) === membership) {
+            if (this.groupMemberships.get(groupName) === membership) {
                 console.error(`Failed to update SignalR membership for group "${groupName}":`, error);
             }
         } finally {
@@ -117,9 +126,15 @@ class SignalRService {
     }
 
     private reconcileActiveEventGroups(connection: signalR.HubConnection): void {
-        const activeEventNames = Object.values(ServerNotificationEvents).filter((eventName) => this.listeners[eventName]);
-        for (const eventName of activeEventNames) {
-            void this.reconcileEventGroupAsync(connection, eventName);
+        const activeGroupNames = new Set<string>();
+        for (const [eventName, groupName] of ServerNotificationEventGroups) {
+            if (this.listeners[eventName]) {
+                activeGroupNames.add(groupName);
+            }
+        }
+
+        for (const groupName of activeGroupNames) {
+            void this.reconcileEventGroupAsync(connection, groupName);
         }
     }
 
@@ -208,19 +223,20 @@ class SignalRService {
     }
 
     public on<EventName extends ServerNotificationEventName>(eventName: EventName, handler: SignalREventHandler<EventName>): void {
+        const groupName = ServerNotificationEventGroups.get(eventName);
         let eventListeners = this.listeners[eventName];
         if (!eventListeners) {
             eventListeners = this.listeners[eventName] = new Set<SignalREventHandler<ServerNotificationEventName>>();
 
-            if (this.connection && !ServerNotificationEventGroups.has(eventName)) {
+            if (this.connection && groupName === undefined) {
                 this.attachHubHandler(this.connection, eventName);
             }
         }
 
         const firstListener = eventListeners.size === 0;
         eventListeners.add(handler);
-        if (firstListener && this.connection) {
-            void this.reconcileEventGroupAsync(this.connection, eventName);
+        if (firstListener && this.connection && groupName !== undefined) {
+            void this.reconcileEventGroupAsync(this.connection, groupName);
         }
     }
 
@@ -240,8 +256,9 @@ class SignalRService {
         if (!this.connection) {
             return;
         }
-        if (ServerNotificationEventGroups.has(eventName)) {
-            void this.reconcileEventGroupAsync(this.connection, eventName);
+        const groupName = ServerNotificationEventGroups.get(eventName);
+        if (groupName !== undefined) {
+            void this.reconcileEventGroupAsync(this.connection, groupName);
             return;
         }
 

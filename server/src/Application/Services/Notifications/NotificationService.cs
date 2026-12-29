@@ -9,13 +9,13 @@ using Audex.Application.DTO.Common;
 using Audex.Application.DTO.Notifications;
 using Audex.Application.Interfaces.Notifications;
 using Audex.Application.Mappings;
+using Audex.Application.Services.Common;
 using Audex.Infrastructure.Constants;
 using Audex.Infrastructure.Entities.Notifications;
 using Audex.Infrastructure.Interfaces.Database;
 using Audex.Infrastructure.Interfaces.Messages;
 using Audex.Infrastructure.Queries;
 using Audex.Shared.Common;
-using Audex.Shared.Constants;
 
 namespace Audex.Application.Services.Notifications
 {
@@ -106,7 +106,7 @@ namespace Audex.Application.Services.Notifications
             await _db.CommitAsync();
 
             var notificationDto = _mapper.Map(entity);
-            await _serverNotifier.SendToAllAsync(ServerNotificationEvents.NotificationReceived, notificationDto);
+            await _serverNotifier.PublishNotificationReceivedAsync(notificationDto);
             return notificationDto;
         }
 
@@ -120,7 +120,7 @@ namespace Audex.Application.Services.Notifications
                 _notificationRepo.Update(item);
                 await _db.CommitAsync();
 
-                await _serverNotifier.SendToAllAsync(ServerNotificationEvents.NotificationRead, notificationId);
+                await _serverNotifier.PublishNotificationReadAsync(notificationId);
             }
         }
 
@@ -141,7 +141,7 @@ namespace Audex.Application.Services.Notifications
             }
 
             await _db.CommitAsync();
-            await _serverNotifier.SendToAllAsync(ServerNotificationEvents.AllNotificationsRead);
+            await _serverNotifier.PublishAllNotificationsReadAsync();
         }
 
         public async Task DeleteAsync(Guid notificationId)
