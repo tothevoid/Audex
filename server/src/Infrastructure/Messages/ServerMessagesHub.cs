@@ -21,7 +21,9 @@ namespace Audex.Infrastructure.Messages
 
         private static string GetAllowedEventGroup(string? groupName)
         {
-            if (groupName is ServerNotificationGroups.Scheduler or ServerNotificationGroups.BrokerQuotes)
+            if (groupName is ServerNotificationGroups.Scheduler
+                or ServerNotificationGroups.BrokerQuotes
+                or ServerNotificationGroups.CurrencyRates)
             {
                 return groupName;
             }

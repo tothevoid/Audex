@@ -30,5 +30,6 @@ export interface ServerNotificationEventArguments {
 
 export const ServerNotificationEventGroups: ReadonlyMap<ServerNotificationEventName, string> = new Map([
     [ServerNotificationEvents.ScheduledTaskStarted, "Scheduler"],
-    [ServerNotificationEvents.QuotesRecalculated, "BrokerQuotes"]
+    [ServerNotificationEvents.QuotesRecalculated, "BrokerQuotes"],
+    [ServerNotificationEvents.CurrencyRatesUpdated, "CurrencyRates"]
 ]);

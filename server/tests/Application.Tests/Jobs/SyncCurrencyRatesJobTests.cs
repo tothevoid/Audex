@@ -60,7 +60,8 @@ namespace Audex.Application.Tests.Jobs
                 await job.ExecuteAsync(triggerSource: ScheduledTaskTriggerSource.Manual);
 
                 var finishedAt = DateTime.UtcNow;
-                serverNotifier.Verify(notifier => notifier.SendToAllAsync(
+                serverNotifier.Verify(notifier => notifier.SendToGroupAsync(
+                    ServerNotificationGroups.CurrencyRates,
                     ServerNotificationEvents.CurrencyRatesUpdated,
                     It.Is<CurrencyRatesUpdatedDto>(payload =>
                         payload.Date.Kind == DateTimeKind.Utc &&

@@ -24,7 +24,10 @@ namespace Audex.Application.Services.Common
                 payload);
 
         public static Task PublishCurrencyRatesUpdatedAsync(this IServerNotifier notifier, CurrencyRatesUpdatedDto payload) =>
-            notifier.SendToAllAsync(ServerNotificationEvents.CurrencyRatesUpdated, payload);
+            notifier.SendToGroupAsync(
+                ServerNotificationGroups.CurrencyRates,
+                ServerNotificationEvents.CurrencyRatesUpdated,
+                payload);
 
         public static Task PublishNotificationReceivedAsync(this IServerNotifier notifier, NotificationDto notification) =>
             notifier.SendToAllAsync(ServerNotificationEvents.NotificationReceived, notification);
