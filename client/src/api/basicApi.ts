@@ -6,9 +6,10 @@ import { parseErrorCode, parseErrorMessage } from "@/shared/utilities/webApiUtil
 
 export const getAllEntities = async <TOutput, TParams = unknown>(
     basicUrl: string,
-    params?: TParams
+    params?: TParams,
+    options?: { skipErrorToast?: boolean }
 ): Promise<TOutput[]> => {
-    const response = await httpClient.get<TOutput[]>(basicUrl, { params });
+    const response = await httpClient.get<TOutput[]>(basicUrl, { params, skipErrorToast: options?.skipErrorToast });
     return response.data ?? [];
 };
 

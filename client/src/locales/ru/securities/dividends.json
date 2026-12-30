@@ -17,6 +17,17 @@
 
     "dividend_payment_form_security": "Бумага",
     "dividend_payment_form_payment": "Выплата",
+    "dividend_payment_form_select_account": "Выберите брокерский счёт, чтобы увидеть доступные дивиденды",
+    "dividend_payment_form_dividends_loading": "Загрузка доступных дивидендов…",
+    "dividend_payment_form_dividends_empty": "Нет доступных дивидендов по этому счёту",
+    "dividend_payment_form_dividends_no_alternatives": "Других доступных дивидендов по этому счёту нет",
+    "dividend_payment_form_dividends_error": "Не удалось загрузить доступные дивиденды",
+    "dividend_payment_form_dividends_retry": "Повторить",
+
+    "dividend_payment_form_available_option": "{{date}} · {{amount}}/акцию · {{quantity}} шт.",
+    "dividend_payment_form_saved_option": "{{date}} · {{amount}}/акцию",
+    "dividend_payment_form_quantity_source": "Количество рассчитано по сделкам на дату отсечки.",
+    "dividend_payment_form_restore_quantity": "Вернуть расчётное количество",
 
     "dividends_empty": "Дивиденды не найдены",
 

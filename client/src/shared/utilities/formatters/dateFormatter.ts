@@ -31,14 +31,15 @@ export const formatDateTimeWithSeconds = (date: Date, format: i18n, showYear: bo
 	}).format(date);
 };
 
-export const formatDate = (date: Date, format: i18n, showYear: boolean = true,) => {
-	const formatterKey = `${format.language}:${showYear}`;
+export const formatDate = (date: Date, format: i18n, showYear: boolean = true, timeZone?: string) => {
+	const formatterKey = `${format.language}:${showYear}${timeZone === undefined ? "" : `:${timeZone}`}`;
 	let formatter = dateFormatters.get(formatterKey);
 	if (!formatter) {
 		formatter = new Intl.DateTimeFormat(format.language, {
 			year: showYear ? "numeric" : undefined,
 			month: "long",
-			day: "numeric"
+			day: "numeric",
+			timeZone
 		});
 		dateFormatters.set(formatterKey, formatter);
 	}

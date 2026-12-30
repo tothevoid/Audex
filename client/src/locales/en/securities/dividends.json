@@ -17,6 +17,17 @@
 
     "dividend_payment_form_security": "Security",
     "dividend_payment_form_payment": "Payment",
+    "dividend_payment_form_select_account": "Select a broker account to see available dividends",
+    "dividend_payment_form_dividends_loading": "Loading available dividends…",
+    "dividend_payment_form_dividends_empty": "No available dividends for this account",
+    "dividend_payment_form_dividends_no_alternatives": "No alternative dividends for this account",
+    "dividend_payment_form_dividends_error": "Could not load available dividends",
+    "dividend_payment_form_dividends_retry": "Retry",
+
+    "dividend_payment_form_available_option": "{{date}} · {{amount}}/share · {{quantity}} held",
+    "dividend_payment_form_saved_option": "{{date}} · {{amount}}/share",
+    "dividend_payment_form_quantity_source": "Calculated from trades through the snapshot date.",
+    "dividend_payment_form_restore_quantity": "Restore calculated quantity",
 
     "dividends_empty": "No dividends found",
 

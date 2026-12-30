@@ -19,7 +19,9 @@ export const getPagedDividends = async (query: DividendsQuery): Promise<PagedRes
 };
 
 export const getAvailableDividends = async (brokerAccountId: string): Promise<AvailableDividendEntity[]> => {
-    const availableDividends = await getAllEntities<AvailableDividendEntityResponse>(`${basicUrl}/GetAvailable?brokerAccountId=${brokerAccountId}`);
+    const availableDividends = await getAllEntities<AvailableDividendEntityResponse>(
+        `${basicUrl}/GetAvailable`, { brokerAccountId }, { skipErrorToast: true }
+    );
     return availableDividends.map(({ dividend, quantityAtSnapshot }) => ({
         dividend: prepareDividend(dividend),
         quantityAtSnapshot
