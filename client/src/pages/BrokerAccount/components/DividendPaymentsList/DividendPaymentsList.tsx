@@ -45,13 +45,10 @@ const DividendPaymentsList: React.FC<Props> = (props) => {
 		onDataChanged: props.onDividendsChanged
 	});
 
-	const context: Nullable<CreateDividendPaymentContext | EditDividendPaymentContext> = useMemo(() => {
-		if (!props.brokerAccountId && !activeEntity) {
-			return null;
-		}
+	const context: CreateDividendPaymentContext | EditDividendPaymentContext = useMemo(() => {
 		return activeEntity
-			? ({ dividendPayment: activeEntity } as EditDividendPaymentContext)
-			: ({ brokerAccountId: props.brokerAccountId } as CreateDividendPaymentContext);
+			? { dividendPayment: activeEntity }
+			: { brokerAccountId: props.brokerAccountId ?? null };
 	}, [props.brokerAccountId, activeEntity]);
 
 	const dividendPaymentSaved = (dividendPayment: DividendPaymentEntity) => {
@@ -64,7 +61,7 @@ const DividendPaymentsList: React.FC<Props> = (props) => {
 	};
 
 	const onDeleteClicked = useCallback(async (payment: DividendPaymentEntity) => {
-		const confirmed = await confirmDelete(t("entity_securities_transaction_delete_title"));
+		const confirmed = await confirmDelete(t("entity_dividend_delete_title"));
 		if (!confirmed) {
 			return;
 		}
@@ -103,7 +100,7 @@ const DividendPaymentsList: React.FC<Props> = (props) => {
 				pageSize={pageSize}
 				onPageChange={loadPage}
 			/>
-			{context && <DividendPaymentModal isGlobalBrokerAccount={isGlobalBrokerAccount} context={context} modalRef={modalRef} onSaved={dividendPaymentSaved} />}
+			<DividendPaymentModal isGlobalBrokerAccount={isGlobalBrokerAccount} context={context} modalRef={modalRef} onSaved={dividendPaymentSaved} />
 		</Box>
 	);
 };
