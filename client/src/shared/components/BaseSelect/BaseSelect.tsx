@@ -14,6 +14,18 @@ const MIN_VISIBLE_ROWS = 4;
 const OPTION_ROW_HEIGHT = 36;
 const MENU_VERTICAL_PADDING = 8;
 const VIEWPORT_OVERFLOW_PADDING = 8;
+const MAX_MENU_WIDTH_GROWTH = 120;
+const MAX_EXPANDED_MENU_WIDTH = 360;
+
+const MENU_ANCHOR_WIDTH = "var(--reference-width, 0px)";
+const MENU_AVAILABLE_WIDTH = `var(--available-width, calc(100vw - ${2 * VIEWPORT_OVERFLOW_PADDING}px))`;
+const MENU_GROWTH_LIMIT = `min(calc(${MENU_ANCHOR_WIDTH} + ${MAX_MENU_WIDTH_GROWTH}px), ${MAX_EXPANDED_MENU_WIDTH}px)`;
+const menuWidthStyles = {
+    width: "max-content",
+    // Override the positioner's inline minimum when sameWidth is disabled.
+    minWidth: `min(${MENU_AVAILABLE_WIDTH}, ${MENU_ANCHOR_WIDTH})`,
+    maxWidth: `min(${MENU_AVAILABLE_WIDTH}, max(${MENU_ANCHOR_WIDTH}, ${MENU_GROWTH_LIMIT}))`,
+};
 
 export type ValueType<T, IsClearable extends boolean> = IsClearable extends true ? T | null : T;
 
@@ -145,7 +157,8 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
 
     const positioning = useMemo(
         () => ({
-            sameWidth: true,
+            sameWidth: false,
+            slide: true,
             placement: (menuPlacement === "top" ? "top-start" : "bottom-start") as "top-start" | "bottom-start",
             flip: menuPlacement === "auto" ? autoFlip : false,
             overflowPadding: VIEWPORT_OVERFLOW_PADDING,
@@ -226,7 +239,7 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
 
             {isOpen && (
                 <Portal>
-                    <Combobox.Positioner zIndex="popover">
+                    <Combobox.Positioner zIndex="popover" style={menuWidthStyles}>
                         <Combobox.Content
                             backgroundColor="background_primary"
                             borderColor="border_primary"
@@ -256,7 +269,7 @@ const BaseSelect = <T, IsClearable extends boolean = false>({
                                 >
                                     <HStack gap={2} minW={0} w="100%">
                                         {iconSelector?.(option.item)}
-                                        <Combobox.ItemText truncate>{option.label}</Combobox.ItemText>
+                                        <Combobox.ItemText minW={0} truncate>{option.label}</Combobox.ItemText>
                                     </HStack>
                                 </Combobox.Item>
                             ))}
