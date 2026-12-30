@@ -44,7 +44,7 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 	const { t, i18n } = useTranslation();
 
 	const [brokerAccounts, setBrokerAccounts] = useState<BrokerAccountEntity[]>([]);
-	const [loadedDividends, setLoadedDividends] = useState<{ brokerAccountId: string; availableDividends: AvailableDividendEntity[] }>();
+	const [dividendAvailabilityResult, setDividendAvailabilityResult] = useState<{ brokerAccountId: string; availableDividends: AvailableDividendEntity[] }>();
 	const [isLoading, setIsLoading] = useState<boolean>(true);
 
 	const initialSecurity = useMemo(() => {
@@ -74,7 +74,7 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 
 	const validationSchema = useMemo(() => getDividendPaymentValidationSchema(t), [t]);
 
-	const { reset, handleSubmit, control, formState: { errors } } = useForm<DividendPaymentFormInput>({
+	const { reset, handleSubmit, control, setValue, formState: { errors, isSubmitted } } = useForm<DividendPaymentFormInput>({
 		resolver: zodResolver(validationSchema),
 		mode: "onBlur",
 		defaultValues: getFormDefaultValues()
@@ -90,12 +90,11 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 	const brokerAccountId = brokerAccountField.value?.id;
 	const editedPayment = "dividendPayment" in context ? context.dividendPayment : null;
 	const savedDividend = editedPayment && editedPayment.brokerAccount.id === brokerAccountId ? editedPayment.dividend : null;
+	const accountDividendResult = dividendAvailabilityResult?.brokerAccountId === brokerAccountId ? dividendAvailabilityResult : undefined;
 	const dividends = useMemo(() => {
-		const accountDividends = loadedDividends && loadedDividends.brokerAccountId === brokerAccountId
-			? loadedDividends.availableDividends.map(availableDividend => availableDividend.dividend)
-			: [];
+		const accountDividends = accountDividendResult?.availableDividends.map(availableDividend => availableDividend.dividend) ?? [];
 		return savedDividend && !findEntityById(accountDividends, savedDividend.id) ? [...accountDividends, savedDividend] : accountDividends;
-	}, [brokerAccountId, loadedDividends, savedDividend]);
+	}, [accountDividendResult, savedDividend]);
 
 	const availableSecurities = useMemo(() => {
 		const securities = new Map<string, SecurityEntity>();
@@ -112,11 +111,48 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 	}, [dividends]);
 	const dividendsBySecurity = useMemo(() => dividends.filter((item) => item.security.id === selectedSecurity?.id), [selectedSecurity, dividends]);
 
+	const changeSecuritiesQuantity = (quantity: number) => {
+		setValue("securitiesQuantity", quantity, { shouldDirty: true, shouldValidate: isSubmitted });
+	};
+
+	const clearDividend = () => {
+		changeDividend(null);
+		if (!editedPayment) changeSecuritiesQuantity(0);
+	};
+
 	const onBrokerAccountSelected = (account: BrokerAccountEntity | null) => {
 		if (account?.id === brokerAccountId) return;
 		brokerAccountField.onChange(account);
 		setSelectedSecurity(null);
-		changeDividend(null);
+		clearDividend();
+	};
+
+	const onSecuritySelected = (security: SecurityEntity | null) => {
+		if (security?.id === selectedSecurity?.id) return;
+		setSelectedSecurity(security);
+		clearDividend();
+	};
+
+	const onDividendSelected = (dividendOption: DividendEntity | null) => {
+		if (!dividendOption) {
+			clearDividend();
+			return;
+		}
+		if (dividendOption.id === dividend?.id) return;
+
+		if (editedPayment) {
+			const nextDividend = findEntityById(dividendsBySecurity, dividendOption.id);
+			if (nextDividend) changeDividend(nextDividend);
+			return;
+		}
+
+		const availableDividend = accountDividendResult?.availableDividends.find(({ dividend: accountDividend }) =>
+			accountDividend.id === dividendOption.id && accountDividend.security.id === selectedSecurity?.id
+		);
+		if (!availableDividend) return;
+
+		changeDividend(availableDividend.dividend);
+		changeSecuritiesQuantity(availableDividend.quantityAtSnapshot);
 	};
 
 	const fetchBrokerAccounts = useCallback(async () => {
@@ -137,7 +173,7 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 					fetchBrokerAccounts(),
 					brokerAccountId && getAvailableDividends(brokerAccountId).then((availableDividends) => {
 						if (isMounted) {
-							setLoadedDividends({ brokerAccountId, availableDividends });
+							setDividendAvailabilityResult({ brokerAccountId, availableDividends });
 						}
 					})
 				]);
@@ -193,7 +229,7 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 				<Field.Label>{t("dividend_payment_form_security")}</Field.Label>
 				<BaseSelect<SecurityEntity>
 					selectedValue={selectedSecurity}
-					onSelected={setSelectedSecurity}
+					onSelected={onSecuritySelected}
 					labelSelector={(security) => `${security.name} (${security.ticker})`}
 					valueSelector={(security) => security.id}
 					collection={availableSecurities}
@@ -203,7 +239,7 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 			<Field.Root mt={4} invalid={!!errors.dividend}>
 				<Field.Label>{t("entity_dividend_payment_dividend")}</Field.Label>
 				<BaseSelect<DividendEntity, true> isClearable placeholder="Select security"
-					selectedValue={dividend?.id} onSelected={changeDividend}
+					selectedValue={dividend?.id} onSelected={onDividendSelected}
 					collection={dividendsBySecurity} 
 					labelSelector={(dividendItem: DividendEntity) => 
 						`${formatDate(dividendItem.snapshotDate, i18n)} (${formatMoneyByCurrencyCulture(dividendItem.amount, dividendItem.security.currency.name)})`} 
