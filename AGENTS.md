@@ -92,6 +92,8 @@ Core engineering standards, Git policies, search rules, and verification workflo
 
 For feature work in the main chat use [.agents/skills/audex-orchestrator/SKILL.md](.agents/skills/audex-orchestrator/SKILL.md). Delegate analysis, implementation, documentation and independent checks to isolated subagents with minimal context. Workers perform only their assigned role without further delegation. In Codex use available spawn and follow-up tools with the referenced role files, including [audex-docs](../Audex.Docs/.agents/agents/audex-docs.md).
 
+When waiting for a worker, pass `timeout_ms: 60000` to `wait_agent` when supported. Follow the [waiting protocol](.agents/skills/audex-orchestrator/SKILL.md#waiting) after a timeout.
+
 Use sibling Audex.Docs/specs/<feature>/tasks.md for state. Require plan and task approval. One reviewable increment at a time (100 production lines, 5 files, tests and generated output reported separately). Batch only by explicit IDs. Stop at unchecked REVIEW until human acceptance. Never auto-run Bugs & Improvements or bulk implementation. Acceptance does not authorize Git operations.
 
 Plan tasks by observable outcome. Keep each entry to the action and paths, result and focused check, and size estimate. Add dependencies and exclusions only when they affect execution. Reuse existing checks and plan any required new tests with the change. A separate test task needs an independently required deliverable.

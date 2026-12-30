@@ -30,7 +30,15 @@ By default, review the increment and run applicable ESLint and builds. Run tests
 - **Client build** runs `npm run build` from `client/` for `client` or `full` scope.
 - **Server tests** require a successful server build for the current scoped changes. Run `dotnet test --no-build` from `server/` for authorized full tests. For focused tests add `--filter-trait "Category=Auth"`, `--filter-trait "Category=S3"` or the explicitly supplied custom trait. Ask through the caller before a full suite unless already authorized.
 
-Run independent checks concurrently where practical. Skip dependent checks on prerequisite failure and collect independent results. Wait for command completion and return actionable diagnostics without diagnostic experiments or ad-hoc test reruns.
+Run independent checks concurrently where practical. Skip dependent checks on prerequisite failure and collect independent results. Return actionable diagnostics without diagnostic experiments or ad-hoc test reruns.
+
+If the test runner or a required fixture cannot start, including Docker or Testcontainers initialization, stop that test run and report it as blocked. Include the command, the failed prerequisite and the first actionable error. If the run was partial, report which tests actually ran. Do not retry with different arguments, environment variables, images or permissions. Diagnose the environment only as a separate assignment.
+
+## Waiting for checks
+
+- Start long commands with `exec_command(yield_time_ms: 30000)` where available. If a command returns a session ID, do remaining independent review or checks before waiting on that session.
+- For a running session use `write_stdin` with the same session ID, empty input and `yield_time_ms: 60000`. Wait on independent running sessions concurrently when supported. If the command is still running, use the same wait again. Use shorter waits only when required by the tool or when the process requests input.
+- Advance on command completion or a diagnostic that requires action. Avoid separate status commands and duplicate log reads while the check is still running.
 
 ## Follow-up and report
 

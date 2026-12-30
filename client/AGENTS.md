@@ -76,7 +76,7 @@ These guidelines apply to all frontend code under `client/` and extend the root 
 - **Toasts (`Toaster` & `notify`)**: Mounted in `App.tsx` (`bottom-end`). Trigger via `notify` (`success`, `error`, `warning`, `info`, `loading`, `promise`, `dismiss`). API errors (network, 400, 500) auto-toast via `httpClient` interceptor with deduplication (`network_error_toast`, `api_error_${message}`); pass `{ skipErrorToast: true }` in Axios config to handle manually. SignalR real-time alerts (`ServerNotificationEvents.ToastReceived`) trigger via `useServerToasts()`.
 - **SignalR Real-Time Architecture**:
   - **Single Shared Connection**: NEVER instantiate `HubConnectionBuilder` inside hooks. All SignalR communication goes through singleton `signalRService` (`client/src/shared/services/signalRService.ts`), lifecycle-managed exclusively in `PageWrapper` (`App.tsx`).
-  - **Listener Hook (`useSignalR`)**: Components use `useSignalR<TPayload>(eventName, handler)` strictly for listener registration/deregistration (never `startAsync`).
+  - **Listener Hook (`useSignalR`)**: Register listeners with `useSignalR(ServerNotificationEvents.ScheduledTaskStarted, handleTaskStarted)`. The event name determines the handler's argument types. The hook subscribes and unsubscribes the listener.
   - **No Raw JSON Dumping**: Use strongly-typed named events from `ServerNotificationEvents` (no generic `ReceiveServerMessage` JSON strings).
 - **Scrollbars**: Always preserve `scrollbar-gutter: stable` on `html` (`index.css`) to prevent layout shifts across Dark and Solarized Sand Light themes.
 
