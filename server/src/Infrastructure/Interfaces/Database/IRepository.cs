@@ -24,6 +24,7 @@ namespace Audex.Infrastructure.Interfaces.Database
             bool disableTracking = true);
         Task<IEnumerable<TEntity>> GetAllAsync(ComplexQuery<TEntity> complexQuery);
         Task<PagedResult<TEntity>> GetPagedAsync(ComplexQuery<TEntity> complexQuery);
+        Task<IEnumerable<TResult>> GetProjectedAsync<TResult>(Func<IQueryable<TEntity>, IQueryable<TResult>> projection);
 
         Task<IEnumerable<Output>> GroupAsync<KeySelector, Output>(Expression<Func<TEntity, KeySelector>> groupSelector,
             Expression<Func<IGrouping<KeySelector, TEntity>, Output>> projection,

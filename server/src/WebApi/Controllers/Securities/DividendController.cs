@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Audex.Application.DTO.Securities;
 using Audex.Application.Interfaces.Securities;
 using Audex.Shared.Common;
 using Audex.WebApi.Mappings;
@@ -34,10 +33,10 @@ namespace Audex.WebApi.Controllers.Securities
         }
 
         [HttpGet(nameof(GetAvailable))]
-        public async Task<IEnumerable<DividendModel>> GetAvailable(Guid brokerAccountId)
+        public async Task<IEnumerable<AvailableDividendModel>> GetAvailable(Guid brokerAccountId)
         {
-            var securities = await _dividendService.GetAvailableAsync(brokerAccountId);
-            return _mapper.Map(securities);
+            var dividends = await _dividendService.GetAvailableAsync(brokerAccountId);
+            return _mapper.Map(dividends);
         }
 
         [HttpPut]

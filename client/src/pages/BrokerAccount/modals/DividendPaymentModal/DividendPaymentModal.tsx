@@ -11,7 +11,7 @@ import BaseFormModal from "@/shared/modals/BaseFormModal/BaseFormModal";
 import { DividendPaymentFormInput, getDividendPaymentValidationSchema } from "./DividendPaymentValidationSchema";
 import { DividendPaymentEntity } from "@/models/brokers/DividendPaymentEntity";
 import { getAvailableDividends } from "@/api/securities/dividendApi";
-import { DividendEntity } from "@/models/securities/DividendEntity";
+import { AvailableDividendEntity, DividendEntity } from "@/models/securities/DividendEntity";
 import { formatDate } from "@/shared/utilities/formatters/dateFormatter";
 import { formatMoneyByCurrencyCulture } from "@/shared/utilities/formatters/moneyFormatter";
 import { SecurityEntity } from "@/models/securities/SecurityEntity";
@@ -44,7 +44,7 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 	const { t, i18n } = useTranslation();
 
 	const [brokerAccounts, setBrokerAccounts] = useState<BrokerAccountEntity[]>([]);
-	const [loadedDividends, setLoadedDividends] = useState<{ brokerAccountId: string; dividends: DividendEntity[] }>();
+	const [loadedDividends, setLoadedDividends] = useState<{ brokerAccountId: string; availableDividends: AvailableDividendEntity[] }>();
 	const [isLoading, setIsLoading] = useState<boolean>(true);
 
 	const initialSecurity = useMemo(() => {
@@ -91,7 +91,9 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 	const editedPayment = "dividendPayment" in context ? context.dividendPayment : null;
 	const savedDividend = editedPayment && editedPayment.brokerAccount.id === brokerAccountId ? editedPayment.dividend : null;
 	const dividends = useMemo(() => {
-		const accountDividends = loadedDividends && loadedDividends.brokerAccountId === brokerAccountId ? loadedDividends.dividends : [];
+		const accountDividends = loadedDividends && loadedDividends.brokerAccountId === brokerAccountId
+			? loadedDividends.availableDividends.map(availableDividend => availableDividend.dividend)
+			: [];
 		return savedDividend && !findEntityById(accountDividends, savedDividend.id) ? [...accountDividends, savedDividend] : accountDividends;
 	}, [brokerAccountId, loadedDividends, savedDividend]);
 
@@ -133,9 +135,9 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 			try {
 				await Promise.all([
 					fetchBrokerAccounts(),
-					brokerAccountId && getAvailableDividends(brokerAccountId).then((dividends) => {
+					brokerAccountId && getAvailableDividends(brokerAccountId).then((availableDividends) => {
 						if (isMounted) {
-							setLoadedDividends({ brokerAccountId, dividends });
+							setLoadedDividends({ brokerAccountId, availableDividends });
 						}
 					})
 				]);

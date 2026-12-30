@@ -135,6 +135,11 @@ namespace Audex.Infrastructure.Database
             return await query.ToListAsync();
         }
 
+        public async Task<IEnumerable<TResult>> GetProjectedAsync<TResult>(Func<IQueryable<TEntity>, IQueryable<TResult>> projection)
+        {
+            return await projection(_entities.AsNoTracking()).ToListAsync();
+        }
+
         public async Task<PagedResult<TEntity>> GetPagedAsync(ComplexQuery<TEntity> complexQuery)
         {
             var items = (await GetAllAsync(complexQuery)).ToList();

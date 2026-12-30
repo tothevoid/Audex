@@ -1,4 +1,4 @@
-import { DividendEntity, DividendEntityRequest, DividendEntityResponse } from '@/models/securities/DividendEntity';
+import { AvailableDividendEntity, AvailableDividendEntityResponse, DividendEntity, DividendEntityRequest, DividendEntityResponse } from '@/models/securities/DividendEntity';
 import { BasePageable } from '@/shared/models/BasePageable';
 import { PagedResult } from '@/shared/models/PagedResult';
 import { createEntity, deleteEntity, getAllEntities, getPagedEntities, updateEntity } from '@/api/basicApi';
@@ -18,9 +18,12 @@ export const getPagedDividends = async (query: DividendsQuery): Promise<PagedRes
     };
 };
 
-export const getAvailableDividends = async (brokerAccountId: string): Promise<DividendEntity[]> => {
-    return await getAllEntities<DividendEntityResponse>(`${basicUrl}/GetAvailable?brokerAccountId=${brokerAccountId}`)
-        .then(dividends => dividends.map(prepareDividend));
+export const getAvailableDividends = async (brokerAccountId: string): Promise<AvailableDividendEntity[]> => {
+    const availableDividends = await getAllEntities<AvailableDividendEntityResponse>(`${basicUrl}/GetAvailable?brokerAccountId=${brokerAccountId}`);
+    return availableDividends.map(({ dividend, quantityAtSnapshot }) => ({
+        dividend: prepareDividend(dividend),
+        quantityAtSnapshot
+    }));
 };
 
 export const createDividend = async (dividend: DividendEntity): Promise<boolean> => {

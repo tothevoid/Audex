@@ -107,6 +107,9 @@ namespace Audex.WebApi.Mappings
         public partial PagedResult<DividendModel> Map(PagedResult<DividendDto> dto);
         public partial DividendFilterDto Map(GetAllDividendsQuery query);
 
+        public partial AvailableDividendModel Map(AvailableDividendDto availableDividend);
+        public partial IEnumerable<AvailableDividendModel> Map(IEnumerable<AvailableDividendDto> availableDividends);
+
         public partial SecurityTypeDto Map(SecurityTypeModel model);
         public partial SecurityTypeModel Map(SecurityTypeDto dto);
         public partial IEnumerable<SecurityTypeModel> Map(IEnumerable<SecurityTypeDto> dtos);

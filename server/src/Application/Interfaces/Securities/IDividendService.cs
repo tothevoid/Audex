@@ -10,7 +10,7 @@ namespace Audex.Application.Interfaces.Securities
     {
         Task<PagedResult<DividendDto>> GetAllAsync(DividendFilterDto filter);
 
-        Task<IEnumerable<DividendDto>> GetAvailableAsync(Guid brokerAccountId);
+        Task<IEnumerable<AvailableDividendDto>> GetAvailableAsync(Guid brokerAccountId);
 
         Task UpdateAsync(DividendDto securityTypeDto);
 

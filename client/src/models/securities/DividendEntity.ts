@@ -22,3 +22,13 @@ export interface DividendEntityResponse extends CommonDividendEntity {
     snapshotDate: string;
     security: SecurityEntityResponse;
 }
+
+export interface AvailableDividendEntity {
+    dividend: DividendEntity;
+    quantityAtSnapshot: number;
+}
+
+export interface AvailableDividendEntityResponse {
+    dividend: DividendEntityResponse;
+    quantityAtSnapshot: number;
+}

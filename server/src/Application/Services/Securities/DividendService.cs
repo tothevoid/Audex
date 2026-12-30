@@ -1,19 +1,13 @@
 using Microsoft.EntityFrameworkCore;
-using Audex.Application.DTO.Brokers;
-using Audex.Application.DTO.Common;
 using Audex.Application.DTO.Securities;
 using Audex.Application.Interfaces.Securities;
 using Audex.Application.Mappings;
-using Audex.Infrastructure.Entities.Brokers;
-using Audex.Infrastructure.Entities.Debts;
-using Audex.Infrastructure.Entities.Deposits;
 using Audex.Infrastructure.Entities.Securities;
 using Audex.Infrastructure.Interfaces.Database;
 using Audex.Infrastructure.Queries;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 using Audex.Shared.Common;
@@ -26,11 +20,11 @@ namespace Audex.Application.Services.Securities
 
         private readonly IRepository<Dividend> _dividendRepo;
         private readonly ApplicationMapper _mapper;
-        public DividendService(IUnitOfWork uow, ApplicationMapper mapper)
+        public DividendService(IUnitOfWork unitOfWork, ApplicationMapper mapper)
         {
-            _db = uow;
+            _db = unitOfWork;
             _mapper = mapper;
-            _dividendRepo = uow.CreateRepository<Dividend>();
+            _dividendRepo = unitOfWork.CreateRepository<Dividend>();
         }
 
         public async Task<PagedResult<DividendDto>> GetAllAsync(DividendFilterDto filter)
@@ -45,20 +39,23 @@ namespace Audex.Application.Services.Securities
             return _mapper.Map(pagedDividends);
         }
 
-        private Expression<Func<Dividend, bool>> GetBaseFilter(Guid securityId)
+        public async Task<IEnumerable<AvailableDividendDto>> GetAvailableAsync(Guid brokerAccountId)
         {
-            return brokerAccountSecurity => brokerAccountSecurity.SecurityId == securityId;
-        }
+            var dividends = await _dividendRepo.GetProjectedAsync(dividendQuery => GetFullHierarchyColumns(dividendQuery)
+                .Where(dividend => !dividend.DividendPayments.Any(payment => payment.BrokerAccountId == brokerAccountId))
+                .Select(dividend => new
+                {
+                    Dividend = dividend,
+                    QuantityAtSnapshot = dividend.Security.SecurityTransactions
+                        // Npgsql converts a timestamptz to its UTC date for DateOnly.FromDateTime.
+                        .Where(transaction => transaction.BrokerAccountId == brokerAccountId &&
+                            DateOnly.FromDateTime(transaction.Date) <= dividend.SnapshotDate)
+                        .Sum(transaction => transaction.IsSell ? -transaction.Quantity : transaction.Quantity)
+                })
+                .Where(dividend => dividend.QuantityAtSnapshot > 0));
 
-        public async Task<IEnumerable<DividendDto>> GetAvailableAsync(Guid brokerAccountId)
-        {
-            var securities = await _dividendRepo
-                .GetAllAsync((dividend) => dividend.DividendPayments.All(payment => 
-                       !dividend.DividendPayments.Any(p => p.BrokerAccountId == brokerAccountId) &&
-                        dividend.Security.BrokerAccountSecurities.Any(s => s.BrokerAccountId == brokerAccountId)
-                    ),
-                    include: GetFullHierarchyColumns);
-            return _mapper.Map(securities);
+            return dividends.Select(dividend => new AvailableDividendDto(
+                _mapper.Map(dividend.Dividend), dividend.QuantityAtSnapshot));
         }
 
         public async Task UpdateAsync(DividendDto securityTypeDto)

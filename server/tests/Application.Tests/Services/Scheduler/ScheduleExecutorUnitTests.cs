@@ -71,6 +71,9 @@ namespace Audex.Application.Tests.Services.Scheduler
             public Task<PagedResult<TEntity>> GetPagedAsync(ComplexQuery<TEntity> complexQuery) =>
                 Task.FromResult(new PagedResult<TEntity>());
 
+            public Task<IEnumerable<TResult>> GetProjectedAsync<TResult>(Func<IQueryable<TEntity>, IQueryable<TResult>> projection) =>
+                Task.FromResult<IEnumerable<TResult>>(projection(Items.AsQueryable()).ToList());
+
             public Task<IEnumerable<TOutput>> GroupAsync<TKeySelector, TOutput>(Expression<Func<TEntity, TKeySelector>> groupSelector, Expression<Func<IGrouping<TKeySelector, TEntity>, TOutput>> projection, Expression<Func<TEntity, bool>>? filter = null) =>
                 Task.FromResult(Enumerable.Empty<TOutput>());
 
