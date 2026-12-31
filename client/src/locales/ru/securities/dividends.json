@@ -16,7 +16,8 @@
     "entity_dividend_received_at": "Дата получения",
 
     "dividend_payment_form_security": "Бумага",
-    "dividend_payment_form_payment": "Выплата",
+    "dividend_payment_form_gross_amount": "До налога",
+    "dividend_payment_form_net_amount": "К получению",
     "dividend_payment_form_select_account": "Выберите брокерский счёт, чтобы увидеть доступные дивиденды",
     "dividend_payment_form_dividends_loading": "Загрузка доступных дивидендов…",
     "dividend_payment_form_dividends_empty": "Нет доступных дивидендов по этому счёту",

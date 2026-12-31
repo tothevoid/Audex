@@ -16,7 +16,8 @@
     "entity_dividend_received_at": "Received at",
 
     "dividend_payment_form_security": "Security",
-    "dividend_payment_form_payment": "Payment",
+    "dividend_payment_form_gross_amount": "Before tax",
+    "dividend_payment_form_net_amount": "Net payment",
     "dividend_payment_form_select_account": "Select a broker account to see available dividends",
     "dividend_payment_form_dividends_loading": "Loading available dividends…",
     "dividend_payment_form_dividends_empty": "No available dividends for this account",

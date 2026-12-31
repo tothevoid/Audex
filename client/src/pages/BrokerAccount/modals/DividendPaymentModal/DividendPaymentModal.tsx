@@ -1,4 +1,4 @@
-import { Button, Field, Input, Text } from "@chakra-ui/react";
+import { Button, Field, Flex, Stack, Text } from "@chakra-ui/react";
 import React, { RefObject, useCallback, useEffect, useMemo, useState } from "react";
 import { useController, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -83,7 +83,20 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 	const { field: { value: dividend, onChange: changeDividend } } = useController({ control, name: 'dividend' });
 	const tax = useWatch({ control, name: 'tax' });
 
-	const payment = (securitiesQuantity && dividend) ? (securitiesQuantity * dividend.amount - tax) : 0;
+	const grossAmount = dividend && securitiesQuantity > 0 ? securitiesQuantity * dividend.amount : undefined;
+	const netAmount = grossAmount === undefined ? undefined : grossAmount - tax;
+	// A decimal per-share amount multiplied by the quantity can leave a rounding residue at 100% tax.
+	const displayedNetAmount = netAmount !== undefined && Math.abs(netAmount) <= Number.EPSILON * Math.abs(tax)
+		? 0
+		: netAmount;
+	const paymentCurrency = selectedSecurity?.currency.name;
+	const paymentSummary = grossAmount !== undefined && displayedNetAmount !== undefined && paymentCurrency
+		? [
+			{ label: "dividend_payment_form_gross_amount", amount: grossAmount },
+			{ label: "entity_dividend_payment_tax", amount: tax },
+			{ label: "dividend_payment_form_net_amount", amount: displayedNetAmount },
+		] as const
+		: undefined;
 
 	const brokerAccountId = brokerAccountField.value?.id;
 	const [dividendAvailabilityRequest, setDividendAvailabilityRequest] = useState({ brokerAccountId });
@@ -113,7 +126,6 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 		
 		return [...securities.values()];
 	}, [dividends]);
-	
 	const dividendsBySecurity = useMemo(() => {
 		return dividends
 			.filter((dividendItem) => dividendItem.security.id === selectedSecurity?.id)
@@ -304,12 +316,16 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 				<DateSelect name="receivedAt" control={control}/>
 				<Field.ErrorText>{errors.receivedAt?.message}</Field.ErrorText>
 			</Field.Root>
-			{
-				payment > 0 && <Field.Root mt={4}>
-					<Field.Label>{t("dividend_payment_form_payment")}</Field.Label>
-					<Input disabled value={selectedSecurity ? formatMoneyByCurrencyCulture(payment, selectedSecurity?.currency.name): ""}/>
-				</Field.Root>
-			}
+			{paymentSummary && (
+				<Stack as="dl" mt={4} gap={1} fontSize="sm">
+					{paymentSummary.map(({ label, amount }) => (
+						<Flex key={label} justify="space-between" gap={3} wrap="wrap">
+							<Text as="dt">{t(label)}</Text>
+							<Text as="dd">{formatMoneyByCurrencyCulture(amount, paymentCurrency)}</Text>
+						</Flex>
+					))}
+				</Stack>
+			)}
 		</BaseFormModal>
 	);
 };
