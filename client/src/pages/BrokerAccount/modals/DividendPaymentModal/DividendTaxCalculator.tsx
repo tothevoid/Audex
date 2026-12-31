@@ -1,5 +1,5 @@
 import { Button, Field, Popover, Stack } from "@chakra-ui/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ControlledMoneyInput } from "@/shared/components/MoneyInput/MoneyInput";
 import { ModalCancelButton, ModalConfirmButton, ModalFooterActions } from "@/shared/modals/components/ModalButtons";
@@ -19,6 +19,7 @@ const calculateDividendTax = (grossAmount: number, rate: number) => {
 
 export default function DividendTaxCalculator({ payment, onApply }: DividendTaxCalculatorProps) {
 	const { t, i18n } = useTranslation();
+	const triggerRef = useRef<HTMLButtonElement>(null);
 	const [isOpen, setIsOpen] = useState(false);
 	const [rate, setRate] = useState<number | "">("");
 	const isRateValid = rate !== "" && Number.isFinite(rate) && rate >= 0 && rate <= 100;
@@ -32,17 +33,21 @@ export default function DividendTaxCalculator({ payment, onApply }: DividendTaxC
 		setIsOpen(false);
 		setRate("");
 	};
+	const closeAndRestoreFocus = () => {
+		triggerRef.current?.focus({ preventScroll: true });
+		close();
+	};
 	const apply = () => {
 		if (!calculation) return;
 		onApply(calculation.tax);
-		close();
+		closeAndRestoreFocus();
 	};
 
 	return (
 		<Popover.Root open={isOpen} portalled={false} onOpenChange={({ open }) => open ? setIsOpen(true) : close()}
 			positioning={{ placement: "bottom-end", strategy: "fixed", gutter: 6 }}>
 			<Popover.Trigger asChild>
-				<Button type="button" size="sm" variant="outline" disabled={!payment}>{t("dividend_payment_form_tax_calculate")}</Button>
+				<Button ref={triggerRef} type="button" size="sm" variant="outline" disabled={!payment}>{t("dividend_payment_form_tax_calculate")}</Button>
 			</Popover.Trigger>
 			<Popover.Positioner>
 				<Popover.Content w="min(20rem, var(--available-width, calc(100vw - 48px)))" overflowY="auto"
@@ -57,7 +62,7 @@ export default function DividendTaxCalculator({ payment, onApply }: DividendTaxC
 							{preview && <Field.HelperText overflowWrap="anywhere">{preview}</Field.HelperText>}
 						</Field.Root>
 						<ModalFooterActions wrap="wrap" gap={2}>
-							<ModalCancelButton type="button" size="sm" onClick={close} />
+							<ModalCancelButton type="button" size="sm" onClick={closeAndRestoreFocus} />
 							<ModalConfirmButton type="button" size="sm" disabled={!calculation} onClick={apply}>
 								{t("currency_transaction_apply_rate")}
 							</ModalConfirmButton>
