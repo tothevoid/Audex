@@ -1,4 +1,4 @@
-import { Button, Field, Flex, Stack, Text } from "@chakra-ui/react";
+import { Button, Dialog, Field, Flex, Stack, Text } from "@chakra-ui/react";
 import React, { RefObject, useCallback, useEffect, useMemo, useState } from "react";
 import { useController, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,6 +9,7 @@ import MoneyInput from "@/shared/components/MoneyInput/MoneyInput";
 import { BaseModalRef } from "@/shared/utilities/modalUtilities";
 import BaseFormModal from "@/shared/modals/BaseFormModal/BaseFormModal";
 import { DividendPaymentFormInput, getDividendPaymentValidationSchema } from "./DividendPaymentValidationSchema";
+import DividendTaxCalculator from "./DividendTaxCalculator";
 import { DividendPaymentEntity } from "@/models/brokers/DividendPaymentEntity";
 import { getAvailableDividends } from "@/api/securities/dividendApi";
 import { AvailableDividendEntity, DividendEntity } from "@/models/securities/DividendEntity";
@@ -139,6 +140,12 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 		&& selectedAvailableDividend.dividend.security.id === selectedSecurity?.id
 		? selectedAvailableDividend.quantityAtSnapshot
 		: undefined;
+	const taxablePayment = brokerAccountId && dividend && findEntityById(dividendsBySecurity, dividend.id)
+		&& paymentCurrency && Number.isFinite(securitiesQuantity)
+		&& grossAmount !== undefined && Number.isFinite(grossAmount) && grossAmount > 0
+		? { grossAmount, currency: paymentCurrency } : undefined;
+	const applyCalculatedTax = (calculatedTax: number) =>
+		setValue("tax", calculatedTax, { shouldDirty: true, shouldValidate: isSubmitted });
 
 	const getDividendOptionLabel = (dividendItem: DividendEntity) => {
 		const date = formatDate(dividendItem.snapshotDate, i18n, true, "UTC");
@@ -307,7 +314,12 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 				<Field.ErrorText>{errors.securitiesQuantity?.message}</Field.ErrorText>
 			</Field.Root>
 			<Field.Root mt={4} invalid={!!errors.tax}>
-				<Field.Label>{t("entity_dividend_payment_tax")}</Field.Label>
+				<Flex justify="space-between" align="center" wrap="wrap" gap={2} w="100%">
+					<Field.Label>{t("entity_dividend_payment_tax")}</Field.Label>
+					<Dialog.Context>
+						{({ open }) => open && <DividendTaxCalculator payment={taxablePayment} onApply={applyCalculatedTax} />}
+					</Dialog.Context>
+				</Flex>
 				<MoneyInput name="tax" control={control} currency={selectedSecurity?.currency.name ?? ''} placeholder='0' />
 				<Field.ErrorText>{errors.tax?.message}</Field.ErrorText>
 			</Field.Root>
