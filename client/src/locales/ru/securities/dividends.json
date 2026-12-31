@@ -21,6 +21,7 @@
     "dividend_payment_form_tax_calculate": "Рассчитать по %",
     "dividend_payment_form_tax_rate": "Ставка налога",
     "dividend_payment_form_tax_preview": "{{gross}} × {{rate}} % = {{tax}}",
+    "dividend_payment_form_tax_reminder": "Сумма выплаты изменилась. Проверьте налог.",
     "dividend_payment_form_select_account": "Выберите брокерский счёт, чтобы увидеть доступные дивиденды",
     "dividend_payment_form_dividends_loading": "Загрузка доступных дивидендов…",
     "dividend_payment_form_dividends_empty": "Нет доступных дивидендов по этому счёту",

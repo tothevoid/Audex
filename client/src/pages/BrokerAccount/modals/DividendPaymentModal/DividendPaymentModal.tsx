@@ -50,11 +50,13 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 		return "dividendPayment" in context ? (context.dividendPayment?.dividend?.security ?? null) : null;
 	}, [context]);
 	const [selectedSecurity, setSelectedSecurity] = useState<SecurityEntity | null>(initialSecurity);
+	const [calculatedTaxByGrossAmount, setCalculatedTaxByGrossAmount] = useState<Record<string, number>>();
 
 	const [previousContext, setPreviousContext] = useState(context);
 	if (context !== previousContext) {
 		setPreviousContext(context);
 		setSelectedSecurity(initialSecurity);
+		setCalculatedTaxByGrossAmount(undefined);
 	}
 
 	const getFormDefaultValues = useCallback(() => {
@@ -91,6 +93,11 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 		? 0
 		: netAmount;
 	const paymentCurrency = selectedSecurity?.currency.name;
+	const displayedGrossAmount = grossAmount !== undefined && Number.isFinite(grossAmount) && paymentCurrency
+		? formatMoneyByCurrencyCulture(grossAmount, paymentCurrency)
+		: undefined;
+	const showTaxReminder = calculatedTaxByGrossAmount !== undefined && displayedGrossAmount !== undefined
+		&& !Object.hasOwn(calculatedTaxByGrossAmount, displayedGrossAmount);
 	const paymentSummary = grossAmount !== undefined && displayedNetAmount !== undefined && paymentCurrency
 		? [
 			{ label: "dividend_payment_form_gross_amount", amount: grossAmount },
@@ -144,8 +151,11 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 		&& paymentCurrency && Number.isFinite(securitiesQuantity)
 		&& grossAmount !== undefined && Number.isFinite(grossAmount) && grossAmount > 0
 		? { grossAmount, currency: paymentCurrency } : undefined;
-	const applyCalculatedTax = (calculatedTax: number) =>
+	const applyCalculatedTax = (calculatedTax: number) => {
+		if (!taxablePayment || displayedGrossAmount === undefined) return;
 		setValue("tax", calculatedTax, { shouldDirty: true, shouldValidate: isSubmitted });
+		setCalculatedTaxByGrossAmount({ [displayedGrossAmount]: calculatedTax });
+	};
 
 	const getDividendOptionLabel = (dividendItem: DividendEntity) => {
 		const date = formatDate(dividendItem.snapshotDate, i18n, true, "UTC");
@@ -256,6 +266,7 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 				if (open) return;
 				reset(getFormDefaultValues());
 				setSelectedSecurity(initialSecurity);
+				setCalculatedTaxByGrossAmount(undefined);
 			}}
 			submitHandler={handleFormSubmit}>
 			{
@@ -320,7 +331,9 @@ const DividendPaymentModal: React.FC<ModalProps> = ({
 						{({ open }) => open && <DividendTaxCalculator payment={taxablePayment} onApply={applyCalculatedTax} />}
 					</Dialog.Context>
 				</Flex>
-				<MoneyInput name="tax" control={control} currency={selectedSecurity?.currency.name ?? ''} placeholder='0' />
+				<MoneyInput name="tax" control={control} currency={selectedSecurity?.currency.name ?? ''} placeholder='0'
+					onNumberValueChange={() => setCalculatedTaxByGrossAmount(undefined)} />
+				{showTaxReminder && <Field.HelperText>{t("dividend_payment_form_tax_reminder")}</Field.HelperText>}
 				<Field.ErrorText>{errors.tax?.message}</Field.ErrorText>
 			</Field.Root>
 			<Field.Root mt={4} invalid={!!errors.receivedAt}>
